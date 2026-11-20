@@ -17,6 +17,7 @@ Si ce document et le code divergent, c'est le code qui a raison. Mettez ce fichi
 | **L'argent se voit comme des pièces** | Les soldes, récompenses et objectifs s'affichent avec des pièces dorées (`Coin`, `BigCoin`, `CoinRow`, `CoinStack`), pas avec des graphiques abstraits. |
 | **Deux espaces, un même système** | L'enfant voit des cartes « sticker » (contour épais, ombre dure) et un vocabulaire de jeu (Quêtes, Rêves, Trésor). Le parent voit des cartes légères et un vocabulaire direct (Corvées, À valider). |
 | **Une action principale par écran** | Un seul bouton plein (violet ou or) par écran. Les actions secondaires sont en `outline` ou `ghost`. |
+| **Des mots calmes** | Le titre nomme le contexte (« Famille Martin », « Statistiques ») ; seul l'enfant est salué (« Salut Léa »). Pas de point d'exclamation, ni dans les titres ni dans les toasts (« Corvée validée »), pas de point final sur un libellé ou un bouton, pas d'émoji décoratif (les avatars choisis par l'enfant sont du contenu). |
 | **Le geste se sent** | Les boutons principaux ont une ombre décalée qui disparaît à l'appui (`shadow-press` + `active:translate-y-1`). |
 | **Accessible par défaut** | Contraste WCAG AA vérifié automatiquement par axe en clair **et** en sombre (`e2e/tests/accessibility.spec.js`). Cibles tactiles de 44 px minimum. |
 
@@ -162,9 +163,11 @@ L'onglet reste actif sur les sous-pages (`/parent/chores/42` garde « Corvées �
 
 | Classe | Effet | Usage |
 |---|---|---|
-| `animate-pop-in` | Rebond d'apparition (0,35 s) | `BigCoin`, `Toast`, célébrations. Anime `transform` : ne pas la poser sur un élément centré par `-translate-x-1/2`, elle écraserait le centrage. |
-| `animate-sheet` | Montée du bas (0,25 s) | Ouverture des `Modal`. |
+| `animate-pop-in` | Apparition : fondu et montée de 8 px, sans rebond (0,32 s) | `BigCoin`, `Toast`, célébrations. Anime `transform` : ne pas la poser sur un élément centré par `-translate-x-1/2`, elle écraserait le centrage. |
+| `animate-sheet` | Montée du bas de 12 px (0,32 s) | Ouverture des `Modal`. |
 | `animate-fade-in` | Fondu (0,3 s) | Fond des modales, écrans. |
+
+Une seule courbe pour tout le mouvement, `cubic-bezier(0.22, 1, 0.36, 1)` (`ease-out-soft` dans Tailwind). Aucune boucle hors chargement, pas de `transition-all` : on nomme les propriétés (`transition-colors`, `transition-[transform,box-shadow]`) et on n'anime jamais une largeur ou une position (la `ProgressBar` glisse avec `transform`).
 
 `prefers-reduced-motion` coupe toutes les animations et transitions (`index.css`).
 

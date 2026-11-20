@@ -65,7 +65,7 @@ test.describe('mise en page', () => {
     test.skip(testInfo.project.name !== 'mobile', 'concerne le mobile');
     await loginAsParent(page);
     for (const [path, title] of [
-      ['/parent', 'Bonjour'],
+      ['/parent', 'Famille Dupont'],
       ['/parent/chores', 'Corvées'],
     ]) {
       await page.goto(path);

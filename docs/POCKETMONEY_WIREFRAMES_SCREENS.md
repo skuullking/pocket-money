@@ -10,7 +10,7 @@ Si vous ajoutez, renommez ou supprimez un écran, mettez à jour ce fichier dans
 
 | Route | Écran | Contenu | Action principale |
 |---|---|---|---|
-| `/welcome` | Accueil | Bandeau violet avec la pièce, badge « Bêta », accroche, avatars des enfants déjà vus sur cet appareil (accès rapide), liens légaux. | « Essayer la démo » (si `DEMO_ENABLED`), « Se connecter », « Créer une famille » |
+| `/welcome` | Accueil | Bandeau violet avec la pièce, mention « Bêta », accroche, avatars des enfants déjà vus sur cet appareil (accès rapide), liens légaux. | Deux boutons au plus : « Essayer la démo » (si `DEMO_ENABLED`, sinon « Se connecter » devient le principal) et « Se connecter » ; « Créer une famille » est un lien sous les boutons |
 | `/login` | Connexion | Sélecteur **Enfant / Parent** (Enfant par défaut). Enfant : prénom + code famille + mot de passe. Parent : e-mail + mot de passe. | « Se connecter » |
 | `/signup` | Inscription | Trois modes : « Parent, nouvelle famille », « Parent, famille existante », « Enfant ». La nouvelle famille passe par des étapes (compte, puis règles). | « Créer ma famille » |
 | `/forgot-password` | Mot de passe oublié | E-mail du parent. | « Envoyer le lien » |
@@ -28,7 +28,7 @@ Cartes légères, vocabulaire direct. Navigation : Accueil, À valider, Corvées
 
 | Route | Écran | Contenu | Actions |
 |---|---|---|---|
-| `/parent` | Accueil | « Bonjour {prénom} », ce qui attend une validation, le trésor familial, une ligne par enfant. | Ouvrir un élément à valider, créer une corvée. |
+| `/parent` | Accueil | Le nom de la famille en titre, ce qui attend une validation, le trésor familial, une ligne par enfant. | Ouvrir un élément à valider, créer une corvée. |
 | `/parent/inbox` | À valider | Corvées envoyées et demandes de dépense, une à la fois (« 1 sur N »). Photo de preuve, note de l'enfant. Le montant d'une dépense est ajustable. | « Approuver et payer », « Refuser » (motif obligatoire, puis « Confirmer le refus »). |
 | `/parent/chores` | Corvées | Recherche, filtre par enfant, sections par statut, modèles de corvées. | Ouvrir, créer, supprimer un modèle. |
 | `/parent/chores/:id` | Détail d'une corvée | Statut, enfant, récompense, échéance, preuve. | Approuver, refuser, « Modifier la tâche », « Supprimer la corvée ». |
@@ -37,7 +37,7 @@ Cartes légères, vocabulaire direct. Navigation : Accueil, À valider, Corvées
 | `/parent/children/:id/settings` | Réglages d'un enfant | Argent de poche automatique, plafond par dépense, répartition Épargne / Dépense / Don. Chaque section s'enregistre seule. | « Enregistrer » par section |
 | `/parent/rules` | Règles | Règles de sanction et leur montant, dernières sanctions. | « Ajouter une règle », supprimer (confirmation). |
 | `/parent/rules/history` | Historique des sanctions | Liste complète. | — |
-| `/parent/analytics` | Statistiques | Graphiques gagné / dépensé, comparaison entre enfants, légende. | « Voir en tableau » |
+| `/parent/analytics` | Statistiques | Trois chiffres, puis un graphique principal (corvées par semaine, terminées en violet, assignées en gris) à côté de la comparaison entre enfants en liste à barres fines, puis l'épargne cumulée (plus petite) à côté des dépenses par catégorie. | « Voir en tableau » |
 | `/parent/expenses` | Demandes de dépense | « À traiter (N) », puis l'historique. | Approuver (montant), refuser (motif). |
 | `/parent/settings` | Paramètres | Code d'invitation, consentement, compte, thème. | « Se déconnecter », « Supprimer la famille » (mot de passe demandé : « Confirme avec ton mot de passe »). |
 

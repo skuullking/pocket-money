@@ -257,7 +257,7 @@ describe('actions', () => {
     const before = api.choresAPI.getChores.mock.calls.length;
     await run(() => app.approveChore('ch2'));
     expect(app.showConfetti).toBe(true);
-    expect(app.toast).toEqual({ message: 'Corvée validée !', type: 'success' });
+    expect(app.toast).toEqual({ message: 'Corvée validée', type: 'success' });
     await waitFor(() => expect(api.choresAPI.getChores.mock.calls.length).toBeGreaterThan(before));
   });
 
@@ -344,7 +344,7 @@ describe('temps réel', () => {
     await mount(alice);
     const before = api.choresAPI.getChores.mock.calls.length;
     await run(() => socketHandlers['chore:approved']());
-    expect(app.toast).toEqual({ message: 'Une de tes corvées a été validée !', type: 'success' });
+    expect(app.toast).toEqual({ message: 'Une de tes corvées a été validée', type: 'success' });
     await waitFor(() => expect(api.choresAPI.getChores.mock.calls.length).toBeGreaterThan(before));
   });
 

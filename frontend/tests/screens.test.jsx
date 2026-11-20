@@ -254,7 +254,7 @@ describe('tableau de bord (enfant)', () => {
     const { rerender } = render(tree());
     provide({ user: alice, loading: false });
     expect(() => rerender(tree())).not.toThrow();
-    expect(screen.getAllByText('Salut Alice !').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Salut Alice').length).toBeGreaterThan(0);
   });
 });
 

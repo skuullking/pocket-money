@@ -76,16 +76,18 @@ describe('formatDeadline', () => {
 });
 
 describe('ProgressBar', () => {
-  const widthOf = container => container.querySelector('[style]').style.width;
+  // La barre glisse avec `transform` (pas de largeur animée) : 25 % rempli = décalée de -75 %.
+  const offsetOf = container => container.querySelector('[style]').style.transform;
 
   it.each([
-    [50, 200, '25%'],
-    [0, 100, '0%'],
-    [100, 100, '100%'],
-    [150, 100, '100%'],
-  ])('%i / %i donne %s', (value, max, expected) => {
+    [50, 200, 25, 'translateX(-75%)'],
+    [0, 100, 0, 'translateX(-100%)'],
+    [100, 100, 100, 'translateX(0%)'],
+    [150, 100, 100, 'translateX(0%)'],
+  ])('%i / %i donne %i %%', (value, max, pct, expected) => {
     const { container } = render(<ProgressBar value={value} max={max} />);
-    expect(widthOf(container)).toBe(expected);
+    expect(offsetOf(container)).toBe(expected);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(pct));
   });
 });
 

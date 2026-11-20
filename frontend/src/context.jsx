@@ -5,15 +5,15 @@ import { accountAPI, authAPI, demoAPI, familyAPI, choresAPI, goalsAPI, transacti
 // Un même événement doit provoquer un message différent selon qui le reçoit
 // (le parent ou l'enfant concerné) — pas de doublon, pas de bruit inutile.
 const SOCKET_TOAST_MESSAGES = {
-  'chore:submitted': { message: 'Une corvée vient d\'être soumise !', type: 'info' },
-  'chore:approved': { message: 'Une de tes corvées a été validée !', type: 'success' },
+  'chore:submitted': { message: 'Une corvée vient d\'être soumise', type: 'info' },
+  'chore:approved': { message: 'Une de tes corvées a été validée', type: 'success' },
   'chore:rejected': { message: 'Une de tes corvées a été refusée.', type: 'info' },
   'expense:requested': { message: 'Nouvelle demande de dépense reçue.', type: 'info' },
-  'expense:approved': { message: 'Ta demande de dépense a été approuvée !', type: 'success' },
+  'expense:approved': { message: 'Ta demande de dépense a été approuvée', type: 'success' },
   'expense:rejected': { message: 'Ta demande de dépense a été refusée.', type: 'info' },
   'expense:deducted': { message: 'Une dépense a été déduite de ton solde.', type: 'info' },
   'penalty:applied': { message: 'Une sanction a été appliquée.', type: 'error' },
-  'goal:funded': { message: 'Un objectif a été alimenté !', type: 'success' },
+  'goal:funded': { message: 'Un objectif a été alimenté', type: 'success' },
 };
 
 const CACHED_FAMILY_KEY = 'pocketmoney_cached_family_members';
@@ -346,7 +346,7 @@ export function AppProvider({ children }) {
   const addChore = async (data) => {
     try {
       await choresAPI.createChore(data);
-      showToast('Corvée créée et assignée !');
+      showToast('Corvée créée et assignée');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -356,7 +356,7 @@ export function AppProvider({ children }) {
   const approveChore = async (choreId) => {
     try {
       await choresAPI.approveChore(choreId);
-      showToast('Corvée validée !');
+      showToast('Corvée validée');
       triggerConfetti();
       fetchAppData();
     } catch (error) {
@@ -377,7 +377,7 @@ export function AppProvider({ children }) {
   const submitChore = async (choreId, data) => {
     try {
       await choresAPI.submitChore(choreId, data);
-      showToast('Corvée envoyée !');
+      showToast('Corvée envoyée');
       triggerConfetti();
       fetchAppData();
     } catch (error) {
@@ -388,7 +388,7 @@ export function AppProvider({ children }) {
   const editChore = async (choreId, data) => {
     try {
       await choresAPI.updateChore(choreId, data);
-      showToast('Corvée mise à jour !');
+      showToast('Corvée mise à jour');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -415,7 +415,7 @@ export function AppProvider({ children }) {
     }
     try {
       await goalsAPI.fundGoal(goalId, { amount: val });
-      showToast('Argent ajouté à l\'objectif !');
+      showToast('Argent ajouté à l\'objectif');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -440,7 +440,7 @@ export function AppProvider({ children }) {
   const requestExpense = async (data) => {
     try {
       await expensesAPI.request(data);
-      showToast('Demande envoyée à tes parents !');
+      showToast('Demande envoyée à tes parents');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -471,7 +471,7 @@ export function AppProvider({ children }) {
   const createRule = async (data) => {
     try {
       await rulesAPI.createRule(data);
-      showToast('Règle créée !');
+      showToast('Règle créée');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -482,7 +482,7 @@ export function AppProvider({ children }) {
   const editRule = async (ruleId, data) => {
     try {
       await rulesAPI.updateRule(ruleId, data);
-      showToast('Règle mise à jour !');
+      showToast('Règle mise à jour');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -514,7 +514,7 @@ export function AppProvider({ children }) {
   const updateChildSettings = async (childId, data) => {
     try {
       await childSettingsAPI.update(childId, data);
-      showToast('Réglages enregistrés !');
+      showToast('Réglages enregistrés');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -525,7 +525,7 @@ export function AppProvider({ children }) {
   const updateSplitSettings = async (childId, data) => {
     try {
       await childSettingsAPI.updateSplit(childId, data);
-      showToast('Répartition enregistrée !');
+      showToast('Répartition enregistrée');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -536,7 +536,7 @@ export function AppProvider({ children }) {
   const updateAllowance = async (childId, data) => {
     try {
       await allowanceAPI.update(childId, data);
-      showToast('Argent de poche récurrent enregistré !');
+      showToast('Argent de poche récurrent enregistré');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -547,7 +547,7 @@ export function AppProvider({ children }) {
   const createChoreTemplate = async (data) => {
     try {
       await choreTemplatesAPI.create(data);
-      showToast('Corvée récurrente créée !');
+      showToast('Corvée récurrente créée');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');
@@ -558,7 +558,7 @@ export function AppProvider({ children }) {
   const updateChoreTemplate = async (templateId, data) => {
     try {
       await choreTemplatesAPI.update(templateId, data);
-      showToast('Modèle mis à jour !');
+      showToast('Modèle mis à jour');
       fetchAppData();
     } catch (error) {
       showToast(error.message, 'error');

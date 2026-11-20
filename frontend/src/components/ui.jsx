@@ -94,7 +94,7 @@ export function Btn({
       disabled={disabled || loading}
       onClick={onClick}
       {...rest}
-      className={`inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-all duration-100
+      className={`inline-flex items-center justify-center gap-2 cursor-pointer select-none transition-[transform,box-shadow,background-color,border-color,color] duration-150 ease-out-soft
         disabled:bg-outline-variant disabled:text-on-surface-variant disabled:shadow-none disabled:border-transparent disabled:cursor-not-allowed
         ${font} ${BTN_VARIANTS[variant] || BTN_VARIANTS.primary} ${BTN_SIZES[size]} ${full ? 'w-full' : ''} ${className}`}
     >
@@ -398,7 +398,8 @@ export function ProgressBar({ value, max = 100, label = 'Progression' }) {
   const pct = Math.min(100, Math.round((value / max) * 100));
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="w-full h-3 bg-outline-variant rounded-full overflow-hidden">
-      <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+      {/* Une translation plutôt qu'une largeur : seul `transform` s'anime sans recalcul de mise en page. */}
+      <div className="h-full bg-primary rounded-full transition-transform duration-500 ease-out-soft" style={{ transform: `translateX(${pct - 100}%)` }} />
     </div>
   );
 }
@@ -407,7 +408,7 @@ export function StatCard({ title, value, sub, onClick }) {
   return (
     <Card hover={!!onClick} onClick={onClick} className="px-[22px] py-[18px]">
       <p className="text-[15px] font-semibold text-on-surface-variant">{title}</p>
-      <p className="font-headline font-extrabold text-4xl tracking-tight">{value}</p>
+      <p className="font-headline font-extrabold text-4xl tabular-nums">{value}</p>
       {sub && <p className="text-[15px] text-on-surface-variant">{sub}</p>}
     </Card>
   );
@@ -465,7 +466,7 @@ export function Modal({ open, onClose, title, children, footer }) {
         className="relative bg-surface text-on-surface w-full sm:max-w-lg max-h-[85vh] rounded-t-[28px] sm:rounded-3xl flex flex-col animate-sheet outline-none"
       >
         <div className="px-5 sm:px-6 pt-6 pb-3 flex items-center justify-between gap-3">
-          <h2 id={titleId} className="font-headline font-extrabold text-2xl tracking-tight">{title}</h2>
+          <h2 id={titleId} className="font-headline font-extrabold text-2xl">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Fermer" className="w-11 h-11 flex-shrink-0 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
             <X size={20} strokeWidth={2.6} />
           </button>
@@ -504,7 +505,7 @@ export function EmptyState({ icon: Icon, title, description, action }) {
         <Icon size={42} strokeWidth={2.2} aria-hidden="true" />
       </div>
       <div className="space-y-1 max-w-sm">
-        <h2 className="font-headline font-extrabold text-[26px] tracking-tight">{title}</h2>
+        <h2 className="font-headline font-extrabold text-[26px]">{title}</h2>
         <p className="text-on-surface-variant leading-relaxed">{description}</p>
       </div>
       {action}

@@ -31,14 +31,12 @@ export function ChildDashboard() {
   const monthDelta = user.monthDelta;
 
   return (
-    <Layout title={`Salut ${user.name} !`} bare>
+    <Layout title={`Salut ${user.name}`} bare>
       <header className="relative bg-hero text-white px-5 pt-5 pb-[70px] overflow-hidden on-dark-field">
-        <div aria-hidden="true" className="absolute -left-12 top-28 w-32 h-32 rounded-full border-[14px] border-white/10" />
-        <div aria-hidden="true" className="absolute -right-8 top-10 w-24 h-24 rounded-full border-[12px] border-white/10" />
         <div className="relative max-w-2xl mx-auto flex flex-col items-center gap-[22px]">
           <div className="w-full flex items-center gap-3">
             <Avatar letter={user.avatar || user.name.charAt(0)} color="#FFFFFF" size="sm" />
-            <h1 className={`${heading} text-[26px]`}>Salut {user.name} !</h1>
+            <h1 className={`${heading} text-[26px]`}>Salut {user.name}</h1>
           </div>
           <BigCoin label="Mon trésor" value={euro(animBalance)} />
           {typeof monthDelta === 'number' && monthDelta !== 0 && (
@@ -66,13 +64,13 @@ export function ChildDashboard() {
               </div>
               <Coin>+{euroShort(next.reward)}</Coin>
             </div>
-            <Link to={`/child/submit-chore/${next.id}`} className={`${heading} flex items-center justify-center min-h-[56px] rounded-2xl bg-primary text-on-primary shadow-press text-lg active:translate-y-1 active:shadow-none transition-all`}>
+            <Link to={`/child/submit-chore/${next.id}`} className={`${heading} flex items-center justify-center min-h-[56px] rounded-2xl bg-primary text-on-primary shadow-press text-lg active:translate-y-1 active:shadow-none transition-[transform,box-shadow] duration-150 ease-out-soft`}>
               Je l'ai faite
             </Link>
           </Card>
         ) : (
           <Card sticker as="section" className="p-6 text-center">
-            <p className={`${heading} text-xl`}>Toutes les quêtes sont finies !</p>
+            <p className={`${heading} text-xl`}>Toutes les quêtes sont finies</p>
           </Card>
         )}
 
@@ -94,7 +92,7 @@ export function ChildDashboard() {
               <CoinRow value={goal.current} max={goal.target} />
               <p className="text-[15px] text-on-surface-variant">
                 {goal.current >= goal.target
-                  ? 'Rêve atteint, bravo !'
+                  ? 'Rêve atteint, bravo'
                   : <>Encore <strong className="text-on-surface">{euro(goal.target - goal.current)}</strong> et c'est à toi.</>}
               </p>
             </Card>
@@ -158,7 +156,7 @@ function QuestBoard({ initialTab }) {
               </Link>
             ))}
             {rejected.length + pending.length === 0 && (
-              <EmptyState icon={Trophy} title="Héros au repos !" description="Tu as fini toutes tes quêtes." />
+              <EmptyState icon={Trophy} title="Héros au repos" description="Tu as fini toutes tes quêtes." />
             )}
           </div>
         )}
@@ -186,7 +184,7 @@ function QuestBoard({ initialTab }) {
                 <span className="font-bold text-gain">+{euroShort(chore.reward)}</span>
               </div>
             ))}
-            {done.length === 0 && <EmptyState icon={ListChecks} title="Aucun exploit" description="C'est le moment de commencer ta première quête !" />}
+            {done.length === 0 && <EmptyState icon={ListChecks} title="Aucun exploit" description="C'est le moment de commencer ta première quête." />}
           </div>
         )}
       </div>
@@ -287,7 +285,7 @@ export function SubmitChore() {
 
         <section className="space-y-3">
           <StepTitle number={2}>Un mot pour tes parents ?</StepTitle>
-          <Textarea aria-label="Ton message, facultatif" placeholder="ex: J'ai tout rangé avec soin !" value={note} onChange={e => setNote(e.target.value)} />
+          <Textarea aria-label="Ton message, facultatif" placeholder="ex. J'ai tout rangé avec soin" value={note} onChange={e => setNote(e.target.value)} />
         </section>
 
         <div className="space-y-2.5 pt-2">
@@ -365,7 +363,7 @@ export function GoalsScreen() {
                     {euroShort(goal.current)} <span className="font-body font-medium text-base text-on-surface-variant">sur {euroShort(goal.target)}</span>
                   </p>
                   <p className={`text-[15px] font-semibold ${reached ? 'text-gain' : 'text-on-surface-variant'}`}>
-                    {reached ? 'Rêve atteint, bravo !' : `Encore ${euro(goal.target - goal.current)}`}
+                    {reached ? 'Rêve atteint, bravo' : `Encore ${euro(goal.target - goal.current)}`}
                   </p>
                 </div>
               </div>

@@ -19,7 +19,6 @@ const heading = 'font-headline font-extrabold tracking-tight';
 const sectionTitle = `${heading} text-[22px]`;
 
 const childrenOf = family => (family?.users || []).filter(u => u.role === 'CHILD');
-const firstName = name => (name || '').split(' ')[0];
 
 // Les avatars de `expense.child` ne portent pas la couleur : on la reprend de la famille.
 const childAvatar = (child, size = 'sm') => (
@@ -31,7 +30,7 @@ function useCopyInvite() {
   return async () => {
     try {
       await navigator.clipboard.writeText(family?.inviteCode || '');
-      showToast('Code copié !');
+      showToast('Code copié');
     } catch {
       showToast('Copie impossible : recopiez le code à la main.', 'error');
     }
@@ -76,7 +75,7 @@ function useInbox() {
 // ── Accueil ───────────────────────────────────────────────────────────────
 export function ParentDashboard() {
   const navigate = useNavigate();
-  const { user, family, loading } = useApp();
+  const { family, loading } = useApp();
   const inbox = useInbox();
 
   if (loading || !family) return <Layout title="Accueil"><Spinner /></Layout>;
@@ -87,7 +86,7 @@ export function ParentDashboard() {
 
   return (
     <Layout
-      title={`Bonjour ${firstName(user?.name)}`}
+      title={family.name || 'Accueil'}
       headerRight={<Btn icon={Plus} className="hidden lg:inline-flex" onClick={() => navigate('/parent/chores/new')}>Assigner une corvée</Btn>}
     >
       <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 lg:items-start">
@@ -1045,7 +1044,7 @@ export function PenaltyHistoryScreen() {
 const CATEGORY_LABELS = { ONLINE: 'En ligne', CASH: 'Liquide', OTHER: 'Autre' };
 const CHART = {
   first: 'rgb(var(--primary))',
-  second: 'rgb(var(--gold-edge))',
+  muted: 'rgb(var(--outline))',
   grid: 'rgb(var(--outline-variant))',
   text: 'rgb(var(--on-surface-variant))',
 };
@@ -1068,15 +1067,28 @@ function Legend({ items }) {
   );
 }
 
-function ChartCard({ title, legend, children }) {
+function ChartCard({ title, legend, className = '', children }) {
   return (
-    <Card as="section" className="p-[22px] flex flex-col gap-3.5">
+    <Card as="section" className={`p-6 flex flex-col gap-4 ${className}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className={`${heading} text-xl`}>{title}</h2>
         {legend && <Legend items={legend} />}
       </div>
       {children}
     </Card>
+  );
+}
+
+// Ligne d'une liste classée : libellé, barre fine, montant aligné à droite.
+function BarRow({ label, value, max, color }) {
+  return (
+    <div title={`${label} : ${euroShort(value)}`} className="flex items-center gap-3 min-h-[28px]">
+      <span className="flex-shrink-0 w-[72px] text-[15px] text-on-surface-variant">{label}</span>
+      <div className="flex-1 min-w-0 h-2 rounded-full bg-surface-container">
+        <div className="h-full rounded-full" style={{ width: `${Math.round((value / max) * 100)}%`, background: color }} />
+      </div>
+      <span className="flex-shrink-0 w-16 text-right font-bold text-[15px] tabular-nums">{euroShort(value)}</span>
+    </div>
   );
 }
 
@@ -1110,6 +1122,7 @@ export function AnalyticsScreen() {
     Épargné: s.cumulative,
   }));
   const perChild = (data.perChild || []).map(c => ({ name: c.name, Gagné: c.earned, Dépensé: c.spent }));
+  const maxPerChild = Math.max(1, ...perChild.flatMap(c => [c.Gagné, c.Dépensé]));
 
   return (
     <Layout title="Statistiques" headerRight={<Btn size="sm" variant="outline" aria-pressed={table} onClick={() => setTable(t => !t)}>{table ? 'Voir les graphiques' : 'Voir en tableau'}</Btn>}>
@@ -1144,25 +1157,41 @@ export function AnalyticsScreen() {
             {weekly.length === 0 && <NoData>Pas encore assez de données.</NoData>}
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <ChartCard title="Corvées par semaine" legend={[['Terminées', CHART.first], ['Assignées', CHART.second]]}>
+          // Un graphique principal (large) à côté d'une liste étroite, puis un graphique plus petit
+          // à côté d'une autre liste : la hiérarchie se lit à la taille, pas à quatre cartes égales.
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <ChartCard title="Corvées par semaine" legend={[['Terminées', CHART.first], ['Assignées', CHART.muted]]} className="lg:col-span-2">
               {weekly.length === 0 ? <NoData>Pas encore assez de données.</NoData> : (
-                <ResponsiveContainer width="100%" height={230}>
+                <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={weekly} barGap={2}>
                     <CartesianGrid vertical={false} stroke={CHART.grid} />
                     <XAxis dataKey="semaine" {...AXIS} />
                     <YAxis allowDecimals={false} width={28} {...AXIS} axisLine={false} />
                     <Tooltip {...TOOLTIP_STYLE} />
-                    <Bar dataKey="Terminées" fill={CHART.first} radius={[4, 4, 0, 0]} maxBarSize={18} />
-                    <Bar dataKey="Assignées" fill={CHART.second} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                    <Bar dataKey="Assignées" fill={CHART.muted} radius={[4, 4, 0, 0]} maxBarSize={20} />
+                    <Bar dataKey="Terminées" fill={CHART.first} radius={[4, 4, 0, 0]} maxBarSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
             </ChartCard>
 
-            <ChartCard title="Épargne cumulée">
+            <ChartCard title="Comparaison entre enfants" legend={[['Gagné', CHART.first], ['Dépensé', CHART.muted]]}>
+              {perChild.length === 0 ? <NoData>Aucun enfant dans la famille.</NoData> : (
+                <ul className="flex flex-col gap-4">
+                  {perChild.map(c => (
+                    <li key={c.name} className="flex flex-col gap-1.5">
+                      <span className="font-semibold text-[15px]">{c.name}</span>
+                      <BarRow label="Gagné" value={c.Gagné} max={maxPerChild} color={CHART.first} />
+                      <BarRow label="Dépensé" value={c.Dépensé} max={maxPerChild} color={CHART.muted} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </ChartCard>
+
+            <ChartCard title="Épargne cumulée" className="lg:col-span-2">
               {savings.length === 0 ? <NoData>Pas encore d'épargne.</NoData> : (
-                <ResponsiveContainer width="100%" height={230}>
+                <ResponsiveContainer width="100%" height={200}>
                   <LineChart data={savings}>
                     <CartesianGrid vertical={false} stroke={CHART.grid} />
                     <XAxis dataKey="date" {...AXIS} />
@@ -1175,29 +1204,10 @@ export function AnalyticsScreen() {
             </ChartCard>
 
             <ChartCard title="Dépenses par catégorie">
-              {categories.length === 0 ? <NoData>Aucune dépense approuvée.</NoData> : categories.map(c => (
-                <div key={c.name} title={`${c.name} : ${euroShort(c.value)}`} className="flex items-center gap-2.5 min-h-[36px]">
-                  <span className="flex-shrink-0 w-[72px] text-[15px] font-semibold">{c.name}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="h-[18px] bg-primary rounded-r" style={{ width: `${Math.round((c.value / maxCategory) * 100)}%` }} />
-                  </div>
-                  <span className="flex-shrink-0 w-16 text-right font-bold text-[15px]">{euroShort(c.value)}</span>
+              {categories.length === 0 ? <NoData>Aucune dépense approuvée.</NoData> : (
+                <div className="flex flex-col gap-2">
+                  {categories.map(c => <BarRow key={c.name} label={c.name} value={c.value} max={maxCategory} color={CHART.first} />)}
                 </div>
-              ))}
-            </ChartCard>
-
-            <ChartCard title="Comparaison entre enfants" legend={[['Gagné', CHART.first], ['Dépensé', CHART.second]]}>
-              {perChild.length === 0 ? <NoData>Aucun enfant dans la famille.</NoData> : (
-                <ResponsiveContainer width="100%" height={230}>
-                  <BarChart data={perChild} barGap={2}>
-                    <CartesianGrid vertical={false} stroke={CHART.grid} />
-                    <XAxis dataKey="name" {...AXIS} />
-                    <YAxis width={36} {...AXIS} axisLine={false} />
-                    <Tooltip {...TOOLTIP_STYLE} />
-                    <Bar dataKey="Gagné" fill={CHART.first} radius={[4, 4, 0, 0]} maxBarSize={22} />
-                    <Bar dataKey="Dépensé" fill={CHART.second} radius={[4, 4, 0, 0]} maxBarSize={22} />
-                  </BarChart>
-                </ResponsiveContainer>
               )}
             </ChartCard>
           </div>

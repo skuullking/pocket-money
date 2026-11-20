@@ -116,7 +116,7 @@ test('images du GIF temps réel', async ({ browser }) => {
   await child.getByRole('button', { name: 'Envoyer à mes parents' }).locator('visible=true').first().click();
   await expect(child).toHaveURL(/\/child$/);
   // Le parent reçoit l'événement Socket.IO : toast et boîte « À valider » mise à jour.
-  await expect(parent.getByText("Une corvée vient d'être soumise !")).toBeVisible();
+  await expect(parent.getByText("Une corvée vient d'être soumise")).toBeVisible();
   await burst(4, 2);
 
   await parent.goto(`/parent/chores/${choreId}`);
@@ -125,7 +125,7 @@ test('images du GIF temps réel', async ({ browser }) => {
   await capture(4);
 
   await parent.getByRole('button', { name: 'Approuver' }).locator('visible=true').first().click();
-  await expect(child.getByText('Une de tes corvées a été validée !')).toBeVisible();
+  await expect(child.getByText('Une de tes corvées a été validée')).toBeVisible();
   await burst(4, 2);
   await child.waitForTimeout(800);
   await capture(10);

@@ -34,6 +34,9 @@ export default {
         'on-nav': token('on-nav'),
         'on-nav-muted': token('on-nav-muted'),
       },
+      transitionTimingFunction: {
+        'out-soft': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
       boxShadow: {
         press: '0 4px 0 rgb(var(--press))',
         'press-lg': '0 5px 0 rgb(var(--press))',

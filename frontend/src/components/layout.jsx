@@ -94,7 +94,7 @@ function Sidebar({ role }) {
     <aside className="hidden lg:flex flex-col gap-7 w-64 h-screen fixed left-0 top-0 z-40 bg-nav text-on-nav px-3 py-6 on-dark-field">
       <Link to={role === 'PARENT' ? '/parent' : '/child'} className="flex items-center gap-2.5 px-2">
         <span className="w-[38px] h-[38px] rounded-full bg-gold border-[3px] border-gold-edge text-on-gold flex items-center justify-center font-headline font-extrabold text-lg">€</span>
-        <span className="font-headline font-extrabold text-[21px] tracking-tight">PocketMoney</span>
+        <span className="font-headline font-extrabold text-[21px]">PocketMoney</span>
       </Link>
 
       <nav aria-label="Navigation principale" className="flex-1 flex flex-col gap-1 overflow-y-auto">

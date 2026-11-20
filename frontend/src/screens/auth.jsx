@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Plus, Sparkles, Trash2, Wallet } from 'lucide-react';
+import { Eye, EyeOff, Mail, Plus, Trash2, Wallet } from 'lucide-react';
 import { useApp } from '../context';
 import { authAPI, demoAPI } from '../api';
 import { Avatar, Btn, Checkbox, Input, Segmented } from '../components/ui';
@@ -60,7 +60,7 @@ export function Welcome() {
 
         <span className={`${heading} relative text-2xl flex items-center gap-2.5`}>
           PocketMoney
-          <span className="font-body text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border-2 border-white/70">Bêta</span>
+          <span className="font-body text-sm font-semibold text-white/80">Bêta</span>
         </span>
 
         <div className="relative mt-auto lg:my-auto max-w-[32rem] flex flex-col gap-3.5">
@@ -83,15 +83,20 @@ export function Welcome() {
             </div>
           )}
 
+          {/* Une action principale, une secondaire ; le reste devient un lien discret. */}
           {demoEnabled && (
-            <Btn full size="lg" variant="gold" className="mt-1.5 !shadow-[0_5px_0_#1A1640]" icon={Sparkles} loading={demoLoading} onClick={tryDemo}>
-              Essayer la démo
-            </Btn>
+            <>
+              <Btn full size="lg" variant="gold" className="mt-1.5 !shadow-[0_5px_0_#1A1640]" loading={demoLoading} onClick={tryDemo}>
+                Essayer la démo
+              </Btn>
+              <p className="text-center text-sm -mt-1">Sans inscription, effacée au bout de 24 h</p>
+            </>
           )}
           <Btn full size="lg" variant={demoEnabled ? 'outline' : 'gold'} className={demoEnabled ? '' : 'mt-1.5 !shadow-[0_5px_0_#1A1640]'} onClick={() => navigate('/login')}>Se connecter</Btn>
-          {demoEnabled && <p className="text-center text-sm -mt-1">Démo sans inscription, effacée au bout de 24 h.</p>}
-          <Link to="/signup" className="flex items-center justify-center min-h-[54px] rounded-2xl border-2 border-white font-bold text-[17px]">Créer une famille</Link>
-          <div className="flex justify-center gap-[18px] text-sm">
+          <p className="text-center text-[15px]">
+            Nouveau ici ? <Link to="/signup" className="font-bold underline underline-offset-4 py-2">Créer une famille</Link>
+          </p>
+          <div className="flex justify-center gap-4 text-sm">
             <Link to="/privacy" className="underline py-2">Confidentialité</Link>
             <Link to="/terms" className="underline py-2">Conditions d'utilisation</Link>
           </div>
@@ -138,7 +143,7 @@ export function SignIn() {
   };
 
   return (
-    <Layout title={"Content de te revoir !"} showBack onBack={() => navigate('/welcome')}>
+    <Layout title="Se connecter" showBack onBack={() => navigate('/welcome')}>
       <div className="space-y-5">
         <Segmented label="Je me connecte en tant que" options={LOGIN_ROLES} value={role} onChange={setRole} />
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -232,7 +237,7 @@ export function ResetPassword() {
     setLoading(true);
     try {
       await authAPI.resetPassword(token, password);
-      showToast('Mot de passe mis à jour, tu peux te connecter !');
+      showToast('Mot de passe mis à jour, tu peux te connecter');
       navigate('/login');
     } catch (err) {
       showToast(err.message, 'error');

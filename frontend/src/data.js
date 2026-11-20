@@ -18,7 +18,7 @@ export const mockChores = [
     deadline: 'Demain, 18h00',
     status: 'submitted',
     submittedAt: 'Il y a 2h',
-    note: 'Vaisselle faite, tout est propre !',
+    note: 'Vaisselle faite, tout est propre',
   },
   {
     id: 'ch2',
@@ -40,7 +40,7 @@ export const mockChores = [
     deadline: 'Ce week-end',
     status: 'submitted',
     submittedAt: 'Il y a 30 min',
-    note: 'Pelouse bien tondue !',
+    note: 'Pelouse bien tondue',
   },
   {
     id: 'ch4',
