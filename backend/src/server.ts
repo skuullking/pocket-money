@@ -990,6 +990,8 @@ app.get('/api/goals', authenticateToken, async (req: any, res) => {
 });
 
 app.post('/api/goals', authenticateToken, async (req: any, res) => {
+  // Un rêve appartient à l'enfant qui le crée : un parent n'en est jamais participant.
+  if (req.user.role !== 'CHILD') return res.status(403).json({ error: 'Interdit' });
   const body = parseBody(createGoalSchema, req, res);
   if (!body) return;
   const { title, target, icon, isShared } = body;
@@ -1090,13 +1092,17 @@ app.post('/api/goals/:id/withdraw', authenticateToken, async (req: any, res) => 
 });
 
 app.put('/api/goals/:id/buy', authenticateToken, async (req: any, res) => {
-  if (req.user.role !== 'PARENT') return res.status(403).json({ error: 'Interdit' });
   try {
-    const goal = await prisma.goal.findUnique({ where: { id: req.params.id } });
+    const goal = await prisma.goal.findUnique({ where: { id: req.params.id }, include: { participants: true } });
     if (!goal || goal.familyId !== req.user.familyId) return res.status(404).json({ error: 'Objectif introuvable' });
-    // Le montant est dans le `where` : un retrait simultané ne peut pas invalider l'achat.
+    // Un parent, ou un enfant qui a mis des pièces dans ce rêve (ou l'a créé).
+    if (req.user.role !== 'PARENT' && !goal.participants.some(p => p.childId === req.user.id)) {
+      return res.status(403).json({ error: "Ce rêve n'est pas le tien" });
+    }
+    if (goal.status !== 'IN_PROGRESS') return res.status(400).json({ error: GOAL_ALREADY_BOUGHT });
+    // Le montant et le statut sont dans le `where` : un retrait ou un achat simultané ne passe pas.
     const { count } = await prisma.goal.updateMany({
-      where: { id: goal.id, current: { gte: goal.target } },
+      where: { id: goal.id, status: 'IN_PROGRESS', current: { gte: goal.target } },
       data: { status: 'COMPLETED' },
     });
     if (count !== 1) return res.status(400).json({ error: "L'objectif n'est pas encore atteint" });

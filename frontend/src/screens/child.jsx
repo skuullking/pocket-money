@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDownRight, ArrowUpRight, Camera, Check, ChevronRight, Clock, ListChecks, Lock, LogOut, ShoppingBag, Target, Trophy, Wallet, Zap } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Camera, Check, Plus, ChevronRight, Clock, ListChecks, Lock, LogOut, ShoppingBag, Target, Trophy, Wallet, Zap } from 'lucide-react';
 import { useCountUp } from '../hooks/useCountUp';
 import { useApp } from '../context';
 import { compressProofImage } from '../proofImage';
 import { Layout } from '../components/layout';
 import {
   Amount, Avatar, BigCoin, Btn, Card, Chip, Coin, CoinButton, CoinRow, CoinStack, EmptyState, Input,
-  DeadlineLabel, Modal, OverdueBadge, Segmented, Spinner, StatusBadge, Textarea, ThemeToggle, byDeadline, euro,
+  DeadlineLabel, Modal, OverdueBadge, Segmented, Spinner, StatusBadge, Switch, Textarea, ThemeToggle, byDeadline, euro,
   euroShort, isOverdue,
 } from '../components/ui';
 
@@ -306,11 +306,61 @@ export function SubmitChore() {
 
 // ── Rêves ─────────────────────────────────────────────────────────────────
 const COIN_AMOUNTS = [1, 2, 5, 10];
+const DREAM_ICONS = ['🎮', '🚲', '⚽', '📚', '🎨', '🎧', '🧸', '🏖️', '🎁', '⭐'];
+const EMPTY_DREAM = { title: '', target: '', icon: DREAM_ICONS[0], isShared: false };
+
+function NewDreamSheet({ open, onClose }) {
+  const { createGoal } = useApp();
+  const [form, setForm] = useState(EMPTY_DREAM);
+  const [busy, setBusy] = useState(false);
+  const target = parseFloat(form.target) || 0;
+  const ready = form.title.trim() !== '' && target > 0;
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!ready || busy) return;
+    setBusy(true);
+    try {
+      await createGoal({ title: form.title.trim(), target, icon: form.icon, isShared: form.isShared });
+      setForm(EMPTY_DREAM);
+      onClose();
+    } catch {
+      // createGoal a déjà affiché le refus : le formulaire reste ouvert.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title="Quel est ton rêve ?" footer={<Btn full size="lg" loading={busy} disabled={!ready} onClick={handleSubmit}>Créer mon rêve</Btn>}>
+      <form className="space-y-4 pb-1" onSubmit={handleSubmit}>
+        <Input label="Mon rêve" placeholder="ex: Un skateboard" maxLength={100} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} required />
+        <Input label="Il coûte (€)" type="number" min="0" step="0.01" value={form.target} onChange={e => setForm(f => ({ ...f, target: e.target.value }))} required />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[15px] font-bold">Son icône</span>
+          <div className="flex flex-wrap gap-2">
+            {DREAM_ICONS.map(icon => (
+              <Chip key={icon} active={form.icon === icon} aria-label={`Icône ${icon}`} onClick={() => setForm(f => ({ ...f, icon }))}>
+                <span className="text-xl" aria-hidden="true">{icon}</span>
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[15px] font-bold">À partager avec mes frères et sœurs</span>
+          <Switch label="Rêve partagé" checked={form.isShared} onChange={isShared => setForm(f => ({ ...f, isShared }))} />
+        </div>
+      </form>
+    </Modal>
+  );
+}
 
 export function GoalsScreen() {
-  const { goals, user, loading, fundGoal, withdrawFromGoal } = useApp();
+  const { goals, user, loading, fundGoal, withdrawFromGoal, buyGoal } = useApp();
   const [sheet, setSheet] = useState(null); // { goal, mode: 'fund' | 'withdraw' }
   const [amount, setAmount] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [buying, setBuying] = useState(null);
 
   if (loading || !user) return <Layout title="Mes rêves"><Spinner /></Layout>;
 
@@ -353,7 +403,28 @@ export function GoalsScreen() {
         </div>
       </Modal>
 
-      <p className="-mt-4 mb-5 text-base text-on-surface-variant">Empile tes pièces jusqu'en haut.</p>
+      <Modal
+        open={!!buying}
+        onClose={() => setBuying(null)}
+        title="Tu l'as acheté ?"
+        footer={
+          <div className="flex gap-2.5">
+            <Btn full variant="outline" onClick={() => setBuying(null)}>Pas encore</Btn>
+            <Btn full variant="gold" onClick={() => { buyGoal(buying.id); setBuying(null); }}>Oui, je l'ai !</Btn>
+          </div>
+        }
+      >
+        <p className="text-base leading-relaxed">
+          Les pièces de « {buying?.title} » seront dépensées pour de bon : tu ne pourras plus les reprendre.
+        </p>
+      </Modal>
+
+      <NewDreamSheet open={creating} onClose={() => setCreating(false)} />
+
+      <div className="-mt-4 mb-5 flex items-center justify-between gap-3">
+        <p className="text-base text-on-surface-variant">Empile tes pièces jusqu'en haut.</p>
+        <Btn size="sm" icon={Plus} className="flex-shrink-0" onClick={() => setCreating(true)}>Nouveau rêve</Btn>
+      </div>
 
       <div className="flex flex-col gap-4">
         {myGoals.map(goal => {
@@ -370,19 +441,33 @@ export function GoalsScreen() {
                     {euroShort(goal.current)} <span className="font-body font-medium text-base text-on-surface-variant">sur {euroShort(goal.target)}</span>
                   </p>
                   <p className={`text-[15px] font-semibold ${reached ? 'text-gain' : 'text-on-surface-variant'}`}>
-                    {reached ? 'Rêve atteint, bravo !' : `Encore ${euro(goal.target - goal.current)}`}
+                    {locked ? 'Rêve acheté !' : reached ? 'Rêve atteint, bravo !' : `Encore ${euro(goal.target - goal.current)}`}
                   </p>
                 </div>
               </div>
-              <div className="flex gap-2.5">
-                <Btn variant="gold" className="flex-1" disabled={locked} onClick={() => open(goal, 'fund')}>Ajouter des pièces</Btn>
-                <Btn variant="outline" disabled={!goal.current || locked} onClick={() => open(goal, 'withdraw')}>Retirer</Btn>
-              </div>
+              {reached && !locked ? (
+                <div className="flex gap-2.5">
+                  <Btn variant="gold" className="flex-1" onClick={() => setBuying(goal)}>Je l'ai acheté !</Btn>
+                  <Btn variant="outline" onClick={() => open(goal, 'withdraw')}>Retirer</Btn>
+                </div>
+              ) : (
+                <div className="flex gap-2.5">
+                  <Btn variant="gold" className="flex-1" disabled={locked} onClick={() => open(goal, 'fund')}>Ajouter des pièces</Btn>
+                  <Btn variant="outline" disabled={!goal.current || locked} onClick={() => open(goal, 'withdraw')}>Retirer</Btn>
+                </div>
+              )}
             </Card>
           );
         })}
       </div>
-      {myGoals.length === 0 && <EmptyState icon={Target} title="C'est le moment de rêver" description="Quel sera ton prochain grand projet ?" />}
+      {myGoals.length === 0 && (
+        <EmptyState
+          icon={Target}
+          title="C'est le moment de rêver"
+          description="Quel sera ton prochain grand projet ?"
+          action={<Btn variant="gold" onClick={() => setCreating(true)}>Créer mon premier rêve</Btn>}
+        />
+      )}
     </Layout>
   );
 }

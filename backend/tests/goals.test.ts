@@ -221,12 +221,31 @@ describe("achat d'objectif", () => {
     expect((await getGoal(goal.id)).status).toBe('IN_PROGRESS');
   });
 
-  it('est réservé aux parents de la famille', async () => {
+  it("peut être fait par l'enfant participant", async () => {
     const { family, child } = await createFamily();
-    const other = await createFamily('Martin');
     const goal = await createGoal(family.id, [{ childId: child.id, contributedAmount: 100 }]);
-    await as(child).put(`/api/goals/${goal.id}/buy`).expect(403);
+    const res = await as(child).put(`/api/goals/${goal.id}/buy`).expect(200);
+    expect(res.body.goal.status).toBe('COMPLETED');
+    expect(await balanceOf(child.id)).toBe(20);
+  });
+
+  it("refuse un enfant qui ne participe pas, et l'autre famille", async () => {
+    const {
+      family,
+      children: [alice, bob],
+    } = await createFamily('Dupont', siblings);
+    const other = await createFamily('Martin');
+    const goal = await createGoal(family.id, [{ childId: alice.id, contributedAmount: 100 }], { isShared: true });
+    await as(bob).put(`/api/goals/${goal.id}/buy`).expect(403);
     await as(other.parent).put(`/api/goals/${goal.id}/buy`).expect(404);
+    await as(other.child).put(`/api/goals/${goal.id}/buy`).expect(404);
+    expect((await getGoal(goal.id)).status).toBe('IN_PROGRESS');
+  });
+
+  it('refuse un rêve déjà acheté', async () => {
+    const { family, child } = await createFamily();
+    const goal = await createGoal(family.id, [{ childId: child.id, contributedAmount: 100 }], { status: 'COMPLETED' });
+    await as(child).put(`/api/goals/${goal.id}/buy`).expect(400);
   });
 });
 
@@ -256,6 +275,11 @@ describe('visibilité et création des objectifs', () => {
     const res = await as(child).post('/api/goals').send({ title: 'Console', target: 300, icon: '🎮' }).expect(201);
     expect(res.body.goal).toMatchObject({ current: 0, isShared: false, status: 'IN_PROGRESS' });
     expect(await getParticipant(res.body.goal.id, child.id)).not.toBeNull();
+  });
+
+  it('est réservé aux enfants', async () => {
+    const { parent } = await createFamily();
+    await as(parent).post('/api/goals').send({ title: 'Console', target: 300, icon: '🎮' }).expect(403);
   });
 
   it.each([[0], [-1], ['abc']])('refuse la cible %j', async target => {

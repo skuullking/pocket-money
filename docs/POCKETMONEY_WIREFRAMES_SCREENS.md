@@ -53,7 +53,7 @@ Cartes « sticker », vocabulaire de jeu. Navigation : Accueil, Quêtes, Rêves,
 | `/child/available-chores` | Quêtes (onglet À faire) | Onglets **À faire / Envoyées / Gagnées**. Une quête refusée apparaît en tête, avec le message du parent ; les autres sont triées par échéance, « En retard » une fois le jour passé. | Toucher une quête pour l'envoyer, « Réessayer » sur une quête refusée. |
 | `/child/my-chores` | Quêtes (onglet Gagnées) | Même écran, ouvert sur les quêtes gagnées. | — |
 | `/child/submit-chore/:id` | Envoyer une quête | Photo de preuve (obligatoire), note facultative. | « Envoyer à mes parents » (désactivé sans photo). |
-| `/child/goals` | Rêves | Rêves perso et rêves partagés, avancement en 10 pièces. | « Ajouter des pièces » puis « Mettre de côté », « Retirer » puis « Reprendre » (montants rapides ou « Autre montant »). |
+| `/child/goals` | Rêves | Rêves perso et rêves partagés, avancement en 10 pièces. Un rêve atteint propose « Je l'ai acheté ! », un rêve acheté est figé. | « Nouveau rêve » (titre, prix, icône, partagé ou non), « Ajouter des pièces » puis « Mettre de côté », « Retirer » puis « Reprendre » (montants rapides ou « Autre montant »), « Je l'ai acheté ! » puis « Oui, je l'ai ! ». |
 | `/child/balance` | Trésor | Solde, répartition Épargne / Dépense / Don, demandes en cours, historique. | « Demander à dépenser » |
 | `/child/expenses` | Mes demandes | Demandes de dépense et leur statut. | « Demander » (objet + montant, plafond fixé par le parent). |
 | `/child/profile` | Moi | Avatar, nom de la famille, liens vers les quêtes gagnées et les demandes, mode sombre. | « Quitter PocketMoney » |
@@ -97,9 +97,12 @@ Le solde ne descend jamais sous 0 € : une sanction ou une dépense plus grande
 ### Un rêve
 
 ```
-Enfant : Rêves → « Ajouter des pièces » → 1, 2, 5, 10 € ou autre montant → « Mettre de côté »
+Enfant : Rêves → « Nouveau rêve » → titre, prix, icône (et partagé ou non) → « Créer mon rêve »
+   → « Ajouter des pièces » → 1, 2, 5, 10 € ou autre montant → « Mettre de côté »
    → l'argent passe du solde au rêve ; « Retirer » puis « Reprendre » fait l'inverse
-   (un rêve déjà acheté ne bouge plus)
+   → rêve atteint : « Je l'ai acheté ! » → « Oui, je l'ai ! » (confettis)
+   → le rêve est acheté : ses pièces sont dépensées et ne bougent plus.
+   Un parent, ou un enfant qui participe au rêve, peut le marquer acheté.
 ```
 
 ---
