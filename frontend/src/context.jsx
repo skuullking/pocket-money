@@ -437,6 +437,29 @@ export function AppProvider({ children }) {
     }
   };
 
+  // Lève l'erreur après le toast : le formulaire reste ouvert si le serveur refuse.
+  const createGoal = async (data) => {
+    try {
+      await goalsAPI.createGoal(data);
+      showToast('Nouveau rêve ajouté !');
+      fetchAppData();
+    } catch (error) {
+      showToast(error.message, 'error');
+      throw error;
+    }
+  };
+
+  const buyGoal = async (goalId) => {
+    try {
+      await goalsAPI.buyGoal(goalId);
+      showToast('Rêve acheté, profite bien !');
+      triggerConfetti();
+      fetchAppData();
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  };
+
   const requestExpense = async (data) => {
     try {
       await expensesAPI.request(data);
@@ -583,7 +606,7 @@ export function AppProvider({ children }) {
       cachedFamilyMembers,
       login, startDemo, switchDemoUser, registerParentCreate, registerParentJoin, registerChild, logout, showToast,
       triggerConfetti, addChore, approveChore, rejectChore, submitChore, editChore, deleteChore,
-      fundGoal, withdrawFromGoal, requestExpense, approveExpense, rejectExpense,
+      fundGoal, withdrawFromGoal, createGoal, buyGoal, requestExpense, approveExpense, rejectExpense,
       createRule, editRule, deleteRule, applyPenalty, updateChildSettings, updateAllowance, updateSplitSettings,
       createChoreTemplate, updateChoreTemplate, deleteChoreTemplate, removeChild, resetChildPassword, deleteFamily, giveConsent, exportData, deleteAccount,
       toggleTheme: () => setTheme(t => t === 'dark' ? 'light' : 'dark')
