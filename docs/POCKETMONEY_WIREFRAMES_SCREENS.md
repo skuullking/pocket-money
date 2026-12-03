@@ -33,7 +33,7 @@ Cartes légères, vocabulaire direct. Navigation : Accueil, À valider, Corvées
 | `/parent/chores` | Corvées | Recherche, filtre par enfant, sections par statut, modèles de corvées. | Ouvrir, créer, supprimer un modèle. |
 | `/parent/chores/:id` | Détail d'une corvée | Statut, enfant, récompense, échéance, preuve. | Approuver, refuser, « Modifier la tâche », « Supprimer la corvée ». |
 | `/parent/chores/new` et `/:id/edit` | Créer / modifier | Enfant, titre, récompense (pièces rapides + montant libre), répétition (rythme, jours), échéance, aperçu de la carte vue par l'enfant. | « Envoyer à {prénom} », « Créer la corvée récurrente » ou « Enregistrer les modifications » |
-| `/parent/children` | Enfants | Une carte par enfant (solde, avancement), triées par prénom. Carte « Ajouter un enfant » avec le code famille. | « Sanction » (règle puis « Appliquer −X € »), réglages, « Copier le code ». |
+| `/parent/children` | Enfants | Une carte par enfant (solde, avancement), triées par prénom. Carte « Ajouter un enfant » avec le code famille. | « Dépense » (montant + motif, puis « Déduire −X € »), « Sanction » (règle puis « Appliquer −X € »), réglages, « Copier le code ». |
 | `/parent/children/:id/settings` | Réglages d'un enfant | Argent de poche automatique, plafond par dépense, répartition Épargne / Dépense / Don. Chaque section s'enregistre seule. | « Enregistrer » par section |
 | `/parent/rules` | Règles | Règles de sanction et leur montant, dernières sanctions. | « Ajouter une règle », supprimer (confirmation). |
 | `/parent/rules/history` | Historique des sanctions | Liste complète. | — |
@@ -88,6 +88,8 @@ Enfant : Trésor → « Demander à dépenser » → objet + montant
    ↓   (refusé tout de suite si le montant dépasse le plafond)
 Parent : À valider → montant ajustable → approuver (débit) ou refuser (motif)
 ```
+
+Le parent peut aussi déduire une dépense sans demande : Enfants → « Dépense » sur la carte de l'enfant → montant + motif → « Déduire −X € ». Elle apparaît dans l'historique de l'enfant.
 
 Le solde ne descend jamais sous 0 € : une sanction ou une dépense plus grande que le solde est plafonnée, et l'app le signale.
 
