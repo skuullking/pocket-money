@@ -1,3 +1,4 @@
+import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   as,
@@ -6,7 +7,9 @@ import {
   createFamily,
   daysAgo,
   getUser,
+  nextIp,
   prisma,
+  sessionCookie,
   setSettings,
   transactionsOf,
   useCleanDatabase,
@@ -221,6 +224,40 @@ describe('argent de poche récurrent', () => {
       await schedule(child.id, { frequency: 'MONTHLY', lastPaidAt: new Date('2026-10-02T22:30:00Z') });
       await as(parent).get('/api/family').expect(200);
       expect(await balanceOf(child.id)).toBe(20);
+    });
+  });
+
+  describe('fuseau APP_TIMEZONE', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    // Le fuseau est lu au chargement du serveur : on le recharge avec la valeur voulue.
+    const appWithTimeZone = async (timeZone: string) => {
+      vi.stubEnv('APP_TIMEZONE', timeZone);
+      vi.resetModules();
+      return (await import('../src/server')).default;
+    };
+
+    // Dimanche 15 novembre 2026, 12h UTC. Dernier versement le 16 octobre à 22h30 UTC :
+    // déjà le 17 octobre à Paris (29 jours), encore le 16 à Londres ou New York (30 jours).
+    it.each([
+      ['Europe/Paris', 20],
+      ['UTC', 25],
+      ['America/New_York', 25],
+    ])('compte les jours dans le fuseau %s', async (timeZone, expected) => {
+      vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
+      const app = await appWithTimeZone(timeZone);
+      const { parent, child } = await createFamily();
+      await schedule(child.id, { frequency: 'MONTHLY', lastPaidAt: new Date('2026-10-16T22:30:00Z') });
+
+      await request(app)
+        .get('/api/family')
+        .set('X-Forwarded-For', nextIp())
+        .set('Cookie', sessionCookie(parent.id))
+        .expect(200);
+
+      expect(await balanceOf(child.id)).toBe(expected);
     });
   });
 
