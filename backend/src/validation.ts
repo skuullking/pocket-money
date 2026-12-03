@@ -48,6 +48,22 @@ const money = (label: string, min: number) =>
 const positiveAmount = (label: string) => money(label, 0.01);
 const nonNegativeAmount = (label: string) => money(label, 0);
 
+// Un jour du calendrier (« 2026-12-31 »), stocké tel quel : minuit UTC, colonne DATE.
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const day = (label: string) =>
+  z.string(typeErrors(label))
+    .trim()
+    .refine(value => ISO_DAY.test(value), `${label} : date attendue au format AAAA-MM-JJ`)
+    .transform((value, ctx) => {
+      const date = new Date(`${value}T00:00:00Z`);
+      // Écarte les jours qui n'existent pas (2026-02-31 deviendrait le 3 mars).
+      if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: invalid(label) });
+        return z.NEVER;
+      }
+      return date;
+    });
+
 const blankAsNull = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess(value => (value === '' ? null : value), schema.nullish());
 
@@ -162,7 +178,7 @@ const choreShape = {
   description: optionalText('description'),
   reward: nonNegativeAmount('récompense'),
   assigneeId: id('enfant'),
-  deadline: text('échéance', 100),
+  deadline: day('échéance'),
 };
 
 export const createChoreSchema = body(choreShape);

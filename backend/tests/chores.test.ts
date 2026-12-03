@@ -136,7 +136,7 @@ describe('refus de corvée', () => {
     expect(await balanceOf(child.id)).toBe(20);
   });
 
-  it('laisse l\'enfant refaire une corvée refusée, payée une seule fois', async () => {
+  it("laisse l'enfant refaire une corvée refusée, payée une seule fois", async () => {
     const { parent, child } = await createFamily();
     const chore = await createChore(child.id);
     await as(parent).patch(`/api/chores/${chore.id}/reject`).send({ reason: 'Pas fini' }).expect(200);
@@ -275,7 +275,7 @@ describe('gestion des corvées', () => {
     const { parent, child } = await createFamily();
     const chore = await createChore(child.id, { status: 'PENDING' });
     const res = await as(parent).patch(`/api/chores/${chore.id}`).send({ title: 'Nouveau', reward: 9 }).expect(200);
-    expect(res.body.chore).toMatchObject({ title: 'Nouveau', reward: 9, deadline: chore.deadline });
+    expect(res.body.chore).toMatchObject({ title: 'Nouveau', reward: 9, deadline: chore.deadline.toISOString() });
   });
 
   it("supprime une corvée de la famille, pas celle d'une autre", async () => {
@@ -294,5 +294,52 @@ describe('gestion des corvées', () => {
     await createChore(other.child.id);
     const res = await as(parent).get('/api/chores').expect(200);
     expect(res.body.chores.map((c: { id: string }) => c.id)).toEqual([mine.id]);
+  });
+});
+
+describe('échéance des corvées', () => {
+  const valid = (assigneeId: string) => ({ title: 'Poubelles', reward: 2, assigneeId, deadline: '2026-12-31' });
+
+  it("enregistre l'échéance comme un jour, sans heure", async () => {
+    const { parent, child } = await createFamily();
+    const res = await as(parent).post('/api/chores').send(valid(child.id)).expect(201);
+    expect(res.body.chore.deadline).toBe('2026-12-31T00:00:00.000Z');
+    expect((await choreOf(res.body.chore.id)).deadline.toISOString()).toBe('2026-12-31T00:00:00.000Z');
+  });
+
+  it('accepte une échéance déjà passée : la corvée est simplement en retard', async () => {
+    const { parent, child } = await createFamily();
+    await as(parent)
+      .post('/api/chores')
+      .send({ ...valid(child.id), deadline: '2020-01-01' })
+      .expect(201);
+  });
+
+  it.each([['Ce week-end'], ['31/12/2026'], ['2026-02-31'], ['2026-12-31T10:00:00Z'], [''], [null], [20261231]])(
+    "refuse l'échéance %j",
+    async deadline => {
+      const { parent, child } = await createFamily();
+      await as(parent)
+        .post('/api/chores')
+        .send({ ...valid(child.id), deadline })
+        .expect(400);
+    },
+  );
+
+  it('exige une échéance à la création, pas à la modification', async () => {
+    const { parent, child } = await createFamily();
+    await as(parent)
+      .post('/api/chores')
+      .send({ ...valid(child.id), deadline: undefined })
+      .expect(400);
+    const chore = await createChore(child.id, { status: 'PENDING' });
+    await as(parent).patch(`/api/chores/${chore.id}`).send({ title: 'Autre' }).expect(200);
+  });
+
+  it("change l'échéance d'une corvée", async () => {
+    const { parent, child } = await createFamily();
+    const chore = await createChore(child.id, { status: 'PENDING' });
+    const res = await as(parent).patch(`/api/chores/${chore.id}`).send({ deadline: '2027-01-15' }).expect(200);
+    expect(res.body.chore.deadline).toBe('2027-01-15T00:00:00.000Z');
   });
 });
