@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   as,
   balanceOf,
@@ -6,7 +7,9 @@ import {
   createFamily,
   daysAgo,
   getUser,
+  nextIp,
   prisma,
+  sessionCookie,
   setSettings,
   transactionsOf,
   useCleanDatabase,
@@ -142,6 +145,19 @@ describe('argent de poche récurrent', () => {
   const schedule = (childId: string, data: Record<string, unknown> = {}) =>
     prisma.allowanceSchedule.create({ data: { childId, amount: 5, frequency: 'WEEKLY', ...data } as never });
 
+  // Horloge figée : le serveur compte des jours de calendrier dans APP_TIMEZONE,
+  // alors que daysAgo() recule de N × 24 h. Les deux divergent d'un jour près d'un
+  // changement d'heure (ex. le 1er novembre à 23h30 à Paris, 30 × 24 h plus tôt
+  // tombe le 3 octobre). Lundi 15 juin 2026, midi à Paris : aucun changement
+  // d'heure dans les 30 jours précédents, ni minuit à moins d'une heure.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T10:00:00Z') });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('verse le premier paiement au chargement de la famille', async () => {
     const { parent, child } = await createFamily();
     await schedule(child.id);
@@ -186,6 +202,63 @@ describe('argent de poche récurrent', () => {
     await schedule(child.id, { frequency, lastPaidAt: daysAgo(days) });
     await as(parent).get('/api/family').expect(200);
     expect(await balanceOf(child.id)).toBe(20);
+  });
+
+  describe("changement d'heure", () => {
+    // Dimanche 1er novembre 2026, 23h30 à Paris (heure d'hiver depuis le 25 octobre).
+    beforeEach(() => {
+      vi.setSystemTime(new Date('2026-11-01T22:30:00Z'));
+    });
+
+    it("verse 30 jours de calendrier après, même si 1 h de moins s'est écoulée", async () => {
+      const { parent, child } = await createFamily();
+      // Vendredi 2 octobre, 23h30 à Paris (heure d'été) : 30 jours de calendrier, 719 h.
+      await schedule(child.id, { frequency: 'MONTHLY', lastPaidAt: new Date('2026-10-02T21:30:00Z') });
+      await as(parent).get('/api/family').expect(200);
+      expect(await balanceOf(child.id)).toBe(25);
+    });
+
+    it('ne verse pas après 29 jours de calendrier, même si 720 h se sont écoulées', async () => {
+      const { parent, child } = await createFamily();
+      // Samedi 3 octobre, 0h30 à Paris : exactement 30 × 24 h plus tôt, mais 29 jours de calendrier.
+      await schedule(child.id, { frequency: 'MONTHLY', lastPaidAt: new Date('2026-10-02T22:30:00Z') });
+      await as(parent).get('/api/family').expect(200);
+      expect(await balanceOf(child.id)).toBe(20);
+    });
+  });
+
+  describe('fuseau APP_TIMEZONE', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    // Le fuseau est lu au chargement du serveur : on le recharge avec la valeur voulue.
+    const appWithTimeZone = async (timeZone: string) => {
+      vi.stubEnv('APP_TIMEZONE', timeZone);
+      vi.resetModules();
+      return (await import('../src/server')).default;
+    };
+
+    // Dimanche 15 novembre 2026, 12h UTC. Dernier versement le 16 octobre à 22h30 UTC :
+    // déjà le 17 octobre à Paris (29 jours), encore le 16 à Londres ou New York (30 jours).
+    it.each([
+      ['Europe/Paris', 20],
+      ['UTC', 25],
+      ['America/New_York', 25],
+    ])('compte les jours dans le fuseau %s', async (timeZone, expected) => {
+      vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
+      const app = await appWithTimeZone(timeZone);
+      const { parent, child } = await createFamily();
+      await schedule(child.id, { frequency: 'MONTHLY', lastPaidAt: new Date('2026-10-16T22:30:00Z') });
+
+      await request(app)
+        .get('/api/family')
+        .set('X-Forwarded-For', nextIp())
+        .set('Cookie', sessionCookie(parent.id))
+        .expect(200);
+
+      expect(await balanceOf(child.id)).toBe(expected);
+    });
   });
 
   it('ne verse rien pour un calendrier inactif', async () => {
