@@ -72,7 +72,8 @@ Les polices sont chargées depuis Google Fonts dans `frontend/index.html`.
 
 - Un seul `h1` par écran, rendu par `Layout` à partir de la prop `title`.
 - Les montants passent **toujours** par `euro` (`127,50 €`) ou `euroShort` (`5 €` pour un entier). Ces fonctions insèrent une espace insécable avant `€`.
-- Les dates d'échéance passent par `formatDeadline` (« 12 mars »). Le texte libre comme « Demain » est affiché tel quel.
+- Les échéances sont des jours (`2026-12-31`, renvoyés à minuit UTC par l'API) et passent par `formatDeadline` : « Aujourd'hui », « Demain », « Hier », sinon « 12 mars » (l'année seulement si elle diffère). Le jour est comparé au jour local de l'appareil (`localDay`).
+- Une corvée à faire ou à refaire dont le jour est passé (`isOverdue`) porte le badge « En retard » (`OverdueBadge`, variante `danger` avec icône) : `DeadlineLabel` l'affiche devant la date. Les listes trient les corvées par échéance (`byDeadline`), les plus urgentes d'abord.
 - En français, le `!`, le `?` et le `:` sont précédés d'une espace insécable.
 
 ---
@@ -126,7 +127,7 @@ Tailles `sm` (44 px), `md` (52 px), `lg` (60 px). Props utiles : `full`, `loadin
 
 ### Affichage
 
-- `Card` (`sticker`, `hover`, `as`), `Badge`, `StatusBadge` (statut d'une corvée), `Avatar` (initiale, couleur de texte choisie selon la luminance du fond), `ProgressBar`, `StatCard`, `EmptyState`, `Spinner`.
+- `Card` (`sticker`, `hover`, `as`), `Badge`, `StatusBadge` (statut d'une corvée), `OverdueBadge` et `DeadlineLabel` (échéance, « En retard » une fois passée), `Avatar` (initiale, couleur de texte choisie selon la luminance du fond), `ProgressBar`, `StatCard`, `EmptyState`, `Spinner`.
 
 ### Fenêtres et retours
 
