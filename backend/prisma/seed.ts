@@ -172,6 +172,8 @@ async function main() {
 
   // Dates
   const now = new Date();
+  // Échéance : le jour seul, minuit UTC (colonne DATE).
+  const dayOf = (date: Date) => new Date(`${date.toISOString().slice(0, 10)}T00:00:00Z`);
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const nextWeek = new Date(now);
@@ -188,7 +190,7 @@ async function main() {
         description: 'Laver et ranger toute la vaisselle du soir',
         reward: 3.00,
         assigneeId: alice.id,
-        deadline: tomorrow.toISOString().split('T')[0],
+        deadline: dayOf(tomorrow),
         status: 'PENDING',
       },
       {
@@ -197,7 +199,7 @@ async function main() {
         description: "Passer l'aspirateur dans le salon et les chambres",
         reward: 5.00,
         assigneeId: alice.id,
-        deadline: nextWeek.toISOString().split('T')[0],
+        deadline: dayOf(nextWeek),
         status: 'SUBMITTED',
         note: "J'ai tout passé, même sous les meubles !",
       },
@@ -207,7 +209,7 @@ async function main() {
         description: 'Sortir les poubelles le soir avant 20h',
         reward: 2.00,
         assigneeId: bob.id,
-        deadline: tomorrow.toISOString().split('T')[0],
+        deadline: dayOf(tomorrow),
         status: 'PENDING',
       },
       {
@@ -216,7 +218,7 @@ async function main() {
         description: 'Ranger et nettoyer sa chambre complètement',
         reward: 4.00,
         assigneeId: bob.id,
-        deadline: yesterday.toISOString().split('T')[0],
+        deadline: dayOf(yesterday),
         status: 'COMPLETED',
       },
       {
@@ -225,7 +227,7 @@ async function main() {
         description: 'Arroser toutes les plantes de la maison',
         reward: 1.50,
         assigneeId: claire.id,
-        deadline: nextWeek.toISOString().split('T')[0],
+        deadline: dayOf(nextWeek),
         status: 'PENDING',
       },
       {
@@ -234,7 +236,7 @@ async function main() {
         description: 'Mettre la table pour le dîner chaque soir',
         reward: 1.00,
         assigneeId: claire.id,
-        deadline: tomorrow.toISOString().split('T')[0],
+        deadline: dayOf(tomorrow),
         status: 'REJECTED',
         rejectionReason: 'Tu as oublié les couverts à dessert',
       },
@@ -244,7 +246,7 @@ async function main() {
         description: 'Tondre la pelouse du jardin',
         reward: 8.00,
         assigneeId: alice.id,
-        deadline: nextWeek.toISOString().split('T')[0],
+        deadline: dayOf(nextWeek),
         status: 'PENDING',
       },
     ],

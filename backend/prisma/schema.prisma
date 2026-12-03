@@ -69,7 +69,7 @@ model Chore {
   reward          Float
   assignee        User        @relation("AssignedChores", fields: [assigneeId], references: [id], onDelete: Cascade)
   assigneeId      String
-  deadline        String
+  deadline        DateTime    @db.Date // jour d'échéance, sans heure
   status          String      @default("PENDING") // PENDING, SUBMITTED, COMPLETED, REJECTED
   proofImageUrl   String?
   note            String?
