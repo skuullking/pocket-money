@@ -25,6 +25,11 @@ const PIXEL = Buffer.from(
 const fundingCard = (page, title) =>
   page.locator('article').filter({ has: page.getByRole('heading', { name: title }) });
 
+const switchToChild = async (page, name) => {
+  await page.context().clearCookies();
+  await loginAsChild(page, name);
+};
+
 const euros = amount => `${amount.toFixed(2).replace('.', ',')} €`;
 
 const moveCoins = async (page, opener, confirm, amount) => {
@@ -143,6 +148,22 @@ test.describe('plancher du solde (MONEY-1)', () => {
     await expect(toast(page, 'plafonnée à 0€')).toBeVisible();
     expect(await childBalance(page, ALICE)).toBe(0);
   });
+
+  test('une dépense plus grosse que le solde est plafonnée à 0', async ({ page }) => {
+    await loginAsParent(page);
+    await page.goto('/parent/children');
+    await page.locator('article', { hasText: 'Alice' }).getByRole('button', { name: 'Dépense', exact: true }).click();
+    await page.getByLabel('Montant (€)').fill('999');
+
+    await expect(page.getByText(`Plafonné à ${euros(ALICE_START)}`)).toBeVisible();
+    await page.getByRole('button', { name: /^Déduire/ }).click();
+
+    await expect(toast(page, 'plafonné')).toBeVisible();
+    expect(await childBalance(page, ALICE)).toBe(0);
+    await switchToChild(page, 'Alice');
+    const [last] = await myTransactions(page);
+    expect(last).toMatchObject({ amount: -ALICE_START, type: 'EXPENSE_DEDUCTION' });
+  });
 });
 
 test.describe('objectifs', () => {
@@ -226,6 +247,28 @@ test.describe('dépenses (FEATURE-1)', () => {
     await page.getByRole('button', { name: /^Approuver\s10/ }).click();
     await expect(toast(page, 'Dépense approuvée')).toBeVisible();
     expect(await childBalance(page, ALICE)).toBe(ALICE_START - 10);
+  });
+
+  test("le parent déduit une dépense depuis la fiche de l'enfant", async ({ page }) => {
+    await loginAsParent(page);
+    await page.goto('/parent/children');
+    await page.locator('article', { hasText: 'Alice' }).getByRole('button', { name: 'Dépense', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^Déduire/ })).toBeDisabled();
+    await page.getByLabel('Montant (€)').fill('5.5');
+    await page.getByLabel('Motif (facultatif)').fill('Cinéma');
+
+    await expect(page.getByText(`Nouveau solde de Alice : ${euros(ALICE_START - 5.5)}`)).toBeVisible();
+    await expect(page.getByText('Plafonné')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Déduire/ }).click();
+
+    await expect(toast(page, 'Dépense déduite')).toBeVisible();
+    await expect(toast(page, 'plafonné')).toHaveCount(0);
+    expect(await childBalance(page, ALICE)).toBe(ALICE_START - 5.5);
+    await expect(page.locator('article', { hasText: 'Alice' }).getByText(euros(ALICE_START - 5.5))).toBeVisible();
+
+    await switchToChild(page, 'Alice');
+    await page.goto('/child/balance');
+    await expect(page.getByText('Cinéma').first()).toBeVisible();
   });
 
   test('le plafond par demande est appliqué', async ({ page }) => {

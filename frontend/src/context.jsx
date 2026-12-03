@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
+import { euro } from './components/ui';
 import { accountAPI, authAPI, demoAPI, familyAPI, choresAPI, goalsAPI, transactionsAPI, rulesAPI, expensesAPI, childSettingsAPI, allowanceAPI, choreTemplatesAPI, SOCKET_URL } from './api';
 
 // Un même événement doit provoquer un message différent selon qui le reçoit
@@ -481,6 +482,26 @@ export function AppProvider({ children }) {
     }
   };
 
+  // Le serveur plafonne au solde disponible : `capped` dit si le montant a été réduit.
+  const deductExpense = async (childId, data) => {
+    try {
+      const res = await expensesAPI.deduct({ childId, ...data });
+      const taken = Math.abs(res?.transaction?.amount ?? data.amount);
+      const amount = euro(taken);
+      showToast(
+        res?.capped
+          ? `Dépense déduite : ${amount}, plafonné (solde insuffisant).`
+          : `Dépense déduite : ${amount}.`,
+        'info',
+      );
+      fetchAppData();
+      return res;
+    } catch (error) {
+      showToast(error.message, 'error');
+      throw error;
+    }
+  };
+
   const rejectExpense = async (expenseId, data = {}) => {
     try {
       await expensesAPI.reject(expenseId, data);
@@ -606,7 +627,7 @@ export function AppProvider({ children }) {
       cachedFamilyMembers,
       login, startDemo, switchDemoUser, registerParentCreate, registerParentJoin, registerChild, logout, showToast,
       triggerConfetti, addChore, approveChore, rejectChore, submitChore, editChore, deleteChore,
-      fundGoal, withdrawFromGoal, createGoal, buyGoal, requestExpense, approveExpense, rejectExpense,
+      fundGoal, withdrawFromGoal, createGoal, buyGoal, requestExpense, approveExpense, rejectExpense, deductExpense,
       createRule, editRule, deleteRule, applyPenalty, updateChildSettings, updateAllowance, updateSplitSettings,
       createChoreTemplate, updateChoreTemplate, deleteChoreTemplate, removeChild, resetChildPassword, deleteFamily, giveConsent, exportData, deleteAccount,
       toggleTheme: () => setTheme(t => t === 'dark' ? 'light' : 'dark')
