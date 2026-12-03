@@ -615,11 +615,14 @@ export function CreateChore() {
 // ── Enfants ───────────────────────────────────────────────────────────────
 export function ChildrenView() {
   const navigate = useNavigate();
-  const { family, loading, applyPenalty } = useApp();
+  const { family, loading, applyPenalty, deductExpense } = useApp();
   const copyInvite = useCopyInvite();
   const [sanctioned, setSanctioned] = useState(null);
   const [selectedRuleId, setSelectedRuleId] = useState(null);
   const [applying, setApplying] = useState(false);
+  const [debited, setDebited] = useState(null);
+  const [expenseForm, setExpenseForm] = useState({ amount: '', description: '' });
+  const [deducting, setDeducting] = useState(false);
 
   if (loading || !family) return <Layout title="Enfants"><Spinner /></Layout>;
 
@@ -628,6 +631,26 @@ export function ChildrenView() {
   const selectedRule = rules.find(r => r.id === selectedRuleId);
 
   const openSanction = child => { setSelectedRuleId(null); setSanctioned(child); };
+
+  const openExpense = child => { setExpenseForm({ amount: '', description: '' }); setDebited(child); };
+  const expenseAmount = parseFloat(expenseForm.amount);
+  const expenseValid = expenseAmount > 0;
+  // Le solde ne descend jamais sous 0 € : au-delà, le serveur plafonne au solde disponible.
+  const expenseCapped = expenseValid && debited && expenseAmount > (debited.balance || 0);
+
+  const handleDeduct = async e => {
+    e?.preventDefault();
+    if (!debited || !expenseValid) return;
+    setDeducting(true);
+    try {
+      await deductExpense(debited.id, { amount: expenseAmount, description: expenseForm.description.trim() || undefined });
+      setDebited(null);
+    } catch (err) {
+      // Le toast affiche déjà l'erreur.
+    } finally {
+      setDeducting(false);
+    }
+  };
 
   const handleApply = async () => {
     if (!sanctioned || !selectedRuleId) return;
@@ -674,6 +697,31 @@ export function ChildrenView() {
         ))}
       </Modal>
 
+      <Modal
+        open={!!debited}
+        onClose={() => setDebited(null)}
+        title={`Dépense de ${debited?.name}`}
+        footer={<Btn full size="lg" type="submit" form="deduct-expense" disabled={!expenseValid} loading={deducting}>{expenseValid ? `Déduire −${euroShort(expenseCapped ? debited.balance : expenseAmount)}` : 'Déduire'}</Btn>}
+      >
+        {debited && (
+          <form id="deduct-expense" onSubmit={handleDeduct} className="flex flex-col gap-3.5 pb-1">
+            <Input label="Montant (€)" type="number" inputMode="decimal" min="0.01" step="0.01" value={expenseForm.amount} onChange={e => setExpenseForm(f => ({ ...f, amount: e.target.value }))} required />
+            <Input label="Motif (facultatif)" maxLength={200} placeholder="ex: Cinéma" value={expenseForm.description} onChange={e => setExpenseForm(f => ({ ...f, description: e.target.value }))} />
+            {expenseCapped ? (
+              <p role="status" className="font-bold text-error">
+                Plafonné à {euro(debited.balance)} : le solde de {debited.name} ne descend jamais sous 0 €.
+              </p>
+            ) : (
+              <p>
+                {expenseValid
+                  ? <>Nouveau solde de {debited.name} : <strong>{euro((debited.balance || 0) - expenseAmount)}</strong></>
+                  : <>Solde actuel : <strong>{euro(debited.balance)}</strong></>}
+              </p>
+            )}
+          </form>
+        )}
+      </Modal>
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-[18px]">
         {children.map(child => (
           <Card key={child.id} as="article" className="p-[22px] flex flex-col gap-[18px]">
@@ -690,6 +738,7 @@ export function ChildrenView() {
               <Btn full onClick={() => navigate('/parent/chores/new')}>Assigner une corvée</Btn>
               <div className="flex gap-2">
                 <Btn size="sm" variant="outline" className="flex-1" onClick={() => navigate(`/parent/children/${child.id}/settings`)}>Réglages</Btn>
+                <Btn size="sm" variant="outline" className="flex-1" onClick={() => openExpense(child)}>Dépense</Btn>
                 <Btn size="sm" variant="dangerOutline" className="flex-1" onClick={() => openSanction(child)}>Sanction</Btn>
               </div>
             </div>
