@@ -11,8 +11,9 @@ import { useApp } from '../context';
 import { allowanceAPI, analyticsAPI, rulesAPI } from '../api';
 import { Layout } from '../components/layout';
 import {
-  Amount, Avatar, Badge, Btn, Card, Chip, Coin, CoinButton, ConfirmModal, EmptyState, Input, Modal,
-  Select, Spinner, StatCard, StatusBadge, Switch, Textarea, ThemeToggle, euro, euroShort, formatDeadline,
+  Amount, Avatar, Badge, Btn, Card, Chip, Coin, CoinButton, ConfirmModal, DeadlineLabel, EmptyState, Input, Modal,
+  OverdueBadge, Select, Spinner, StatCard, StatusBadge, Switch, Textarea, ThemeToggle, addDays, byDeadline, deadlineDay,
+  euro, euroShort, formatDeadline, isOverdue, localDay,
 } from '../components/ui';
 
 const heading = 'font-headline font-extrabold tracking-tight';
@@ -292,7 +293,7 @@ export function ChoresList() {
   const matches = item => item.title.toLowerCase().includes(search.toLowerCase()) && (childFilter === 'all' || item.assigneeId === childFilter);
   const list = (chores || []).filter(matches);
   const submitted = list.filter(c => c.status === 'SUBMITTED');
-  const pending = list.filter(c => c.status === 'PENDING');
+  const pending = list.filter(c => c.status === 'PENDING').sort(byDeadline);
   const templates = (choreTemplates || []).filter(matches);
 
   return (
@@ -323,7 +324,7 @@ export function ChoresList() {
           </ChoreColumn>
 
           <ChoreColumn title="En cours" count={pending.length}>
-            {pending.map(c => <ChoreRow key={c.id} to={`/parent/chores/${c.id}`} child={childOf(c.assigneeId)} title={c.title} sub={formatDeadline(c.deadline)} reward={c.reward} />)}
+            {pending.map(c => <ChoreRow key={c.id} to={`/parent/chores/${c.id}`} child={childOf(c.assigneeId)} title={c.title} sub={<DeadlineLabel chore={c} />} reward={c.reward} />)}
             {pending.length === 0 && <p className="text-[15px] text-on-surface-variant py-2">Aucune corvée en cours.</p>}
           </ChoreColumn>
 
@@ -391,7 +392,10 @@ export function ChoreDetail() {
       <div className="flex flex-col gap-[18px] p-5 lg:p-[26px] bg-surface rounded-[22px] border border-outline-variant">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
-            <StatusBadge status={chore.status} />
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge status={chore.status} />
+              {isOverdue(chore) && <OverdueBadge />}
+            </div>
             <h2 className={`${heading} text-[30px] leading-[1.1]`}>{chore.title}</h2>
           </div>
           <Coin size="lg">{euroShort(chore.reward)}</Coin>
@@ -447,7 +451,16 @@ export function ChoreDetail() {
 }
 
 const REWARDS = [1, 2, 5, 10, 15];
-const DEADLINES = ["Aujourd'hui", 'Demain', 'Ce week-end', 'Plus tard'];
+// Raccourcis de date, calculés depuis le jour local. « Ce week-end » : le dimanche qui vient.
+const deadlineShortcuts = today => {
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+  return [
+    { label: "Aujourd'hui", day: today },
+    { label: 'Demain', day: addDays(today, 1) },
+    { label: 'Ce week-end', day: addDays(today, (7 - weekday) % 7) },
+    { label: 'Dans une semaine', day: addDays(today, 7) },
+  ];
+};
 
 export function CreateChore() {
   const navigate = useNavigate();
@@ -456,7 +469,8 @@ export function CreateChore() {
   const { family, chores, addChore, editChore, createChoreTemplate, loading } = useApp();
   const children = childrenOf(family);
   const existing = isEdit ? (chores || []).find(c => c.id === choreId) : null;
-  const [form, setForm] = useState({ title: '', description: '', reward: '', assigneeId: '', deadline: "Aujourd'hui" });
+  const today = localDay();
+  const [form, setForm] = useState({ title: '', description: '', reward: '', assigneeId: '', deadline: today });
   const [initialized, setInitialized] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [repeatForm, setRepeatForm] = useState({ frequency: 'DAILY', weekday: '1' });
@@ -469,11 +483,11 @@ export function CreateChore() {
         description: existing.description || '',
         reward: String(existing.reward ?? ''),
         assigneeId: existing.assigneeId || '',
-        deadline: existing.deadline || "Aujourd'hui",
+        deadline: deadlineDay(existing.deadline) || today,
       });
       setInitialized(true);
     }
-  }, [isEdit, existing, initialized]);
+  }, [isEdit, existing, initialized, today]);
 
   useEffect(() => {
     if (!isEdit && children.length > 0 && !form.assigneeId) update('assigneeId', children[0].id);
@@ -519,7 +533,7 @@ export function CreateChore() {
   }
 
   const assignee = children.find(c => c.id === form.assigneeId);
-  const deadlines = DEADLINES.includes(form.deadline) ? DEADLINES : [form.deadline, ...DEADLINES];
+  const shortcuts = deadlineShortcuts(today);
   const rhythm = repeatForm.frequency === 'DAILY' ? 'Chaque jour' : `Chaque ${WEEKDAYS[repeatForm.weekday].toLowerCase()}`;
   const groupLabel = 'text-base font-bold';
 
@@ -584,7 +598,19 @@ export function CreateChore() {
             <div className="flex flex-col gap-2">
               <span className={groupLabel}>Pour quand ?</span>
               <div className="flex flex-wrap gap-2">
-                {deadlines.map(d => <Chip key={d} active={form.deadline === d} onClick={() => update('deadline', d)}>{formatDeadline(d)}</Chip>)}
+                {shortcuts.map(({ label, day }) => (
+                  <Chip key={label} active={form.deadline === day} onClick={() => update('deadline', day)}>{label}</Chip>
+                ))}
+              </div>
+              <div className="w-full sm:w-64">
+                <Input
+                  label="Ou choisir un jour"
+                  type="date"
+                  value={form.deadline}
+                  min={isEdit ? undefined : today}
+                  onChange={e => update('deadline', e.target.value)}
+                  required
+                />
               </div>
             </div>
           )}
