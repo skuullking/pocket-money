@@ -16,6 +16,7 @@ import {
 } from '../src/screens/child.jsx';
 import { ChildrenView, ChoreDetail, CreateChore, ExpensesReview, InboxScreen } from '../src/screens/parent.jsx';
 import { compressProofImage } from '../src/proofImage';
+import { addDays, localDay } from '../src/components/ui';
 import { alice, appContext, chores, expenses, family, goals, parent, renderScreen, transactions } from './support';
 
 vi.mock('../src/context', () => ({ useApp: vi.fn(), AppProvider: ({ children }) => children }));
@@ -342,6 +343,18 @@ describe("détail d'une corvée (parent)", () => {
     expect(context.deleteChore).toHaveBeenCalledWith('ch1');
   });
 
+  it('signale une corvée dont le jour est passé', () => {
+    provide({ user: parent, family, chores: [{ ...chores[0], deadline: '2020-01-01T00:00:00.000Z' }] });
+    renderScreen(ChoreDetail, route('ch1'));
+    expect(screen.getByText('En retard')).toBeInTheDocument();
+  });
+
+  it('ne signale pas une corvée déjà soumise, même après son jour', () => {
+    provide({ user: parent, family, chores: [{ ...chores[1], deadline: '2020-01-01T00:00:00.000Z' }] });
+    renderScreen(ChoreDetail, route('ch2'));
+    expect(screen.queryByText('En retard')).not.toBeInTheDocument();
+  });
+
   it("ouvre l'édition (UI-2)", async () => {
     provide({ user: parent, family, chores });
     renderScreen(ChoreDetail, route('ch1'));
@@ -355,6 +368,51 @@ describe('création de corvée (parent)', () => {
     provide({ user: parent, family: { ...family, users: [parent] } });
     renderScreen(CreateChore, { path: '/parent/chores/new' });
     expect(screen.getByText("Ajoutez d'abord un enfant")).toBeInTheDocument();
+  });
+
+  it("envoie le jour choisi, aujourd'hui par défaut", async () => {
+    const context = provide({ user: parent, family });
+    renderScreen(CreateChore, { path: '/parent/chores/new' });
+    const day = screen.getByLabelText('Ou choisir un jour');
+    expect(day).toHaveValue(localDay());
+
+    await userEvent.type(screen.getByLabelText('Quoi faire ?'), 'Courses');
+    await userEvent.type(screen.getByLabelText('Autre montant en euros'), '2');
+    fireEvent.change(day, { target: { value: '2030-06-15' } });
+    await userEvent.click(button(/^Envoyer à/));
+
+    await waitFor(() => expect(context.addChore).toHaveBeenCalled());
+    expect(context.addChore.mock.calls[0][0]).toMatchObject({ title: 'Courses', deadline: '2030-06-15' });
+  });
+
+  it('« Demain » choisit le jour suivant', async () => {
+    provide({ user: parent, family });
+    renderScreen(CreateChore, { path: '/parent/chores/new' });
+    await userEvent.click(button('Demain'));
+    expect(screen.getByLabelText('Ou choisir un jour')).toHaveValue(addDays(localDay(), 1));
+  });
+
+  it("reprend le jour d'une corvée existante à l'édition", () => {
+    provide({ user: parent, family, chores });
+    renderScreen(CreateChore, { path: '/parent/chores/:choreId/edit', route: '/parent/chores/ch1/edit' });
+    expect(screen.getByLabelText('Ou choisir un jour')).toHaveValue('2030-12-31');
+  });
+});
+
+describe('quêtes en retard (enfant)', () => {
+  it("montre « En retard » sur l'accueil et dans la liste, la plus urgente d'abord", () => {
+    const late = { ...chores[0], id: 'late', title: 'Chambre', deadline: '2020-01-01T00:00:00.000Z' };
+    provide({ user: alice, chores: [chores[0], late] });
+    renderScreen(ChildDashboard);
+    expect(screen.getByRole('heading', { name: 'Chambre' })).toBeInTheDocument();
+    expect(screen.getByText('En retard')).toBeInTheDocument();
+  });
+
+  it('marque seulement les quêtes en retard', () => {
+    const late = { ...chores[0], id: 'late', title: 'Chambre', deadline: '2020-01-01T00:00:00.000Z' };
+    provide({ user: alice, chores: [chores[0], late] });
+    renderScreen(AvailableChores);
+    expect(screen.getAllByText('En retard')).toHaveLength(1);
   });
 });
 

@@ -9,7 +9,12 @@ import {
   Btn,
   Checkbox,
   EmptyState,
+  addDays,
+  byDeadline,
+  DeadlineLabel,
   formatDeadline,
+  isOverdue,
+  localDay,
   Input,
   Modal,
   ProgressBar,
@@ -66,12 +71,55 @@ describe('Amount', () => {
 });
 
 describe('formatDeadline', () => {
+  const today = '2026-12-03';
   it.each([
+    ['2026-12-03T00:00:00.000Z', "Aujourd'hui"],
+    ['2026-12-04T00:00:00.000Z', 'Demain'],
+    ['2026-12-02T00:00:00.000Z', 'Hier'],
     ['2026-11-11', '11 novembre'],
+    ['2027-01-15T00:00:00.000Z', '15 janvier 2027'],
     ['Demain', 'Demain'],
     [undefined, undefined],
   ])('%s donne %s', (value, expected) => {
-    expect(formatDeadline(value)).toBe(expected);
+    expect(formatDeadline(value, today)).toBe(expected);
+  });
+});
+
+describe('échéances', () => {
+  const today = '2026-12-03';
+  const chore = (deadline, status = 'PENDING') => ({ deadline, status });
+
+  it('localDay donne le jour local, pas le jour UTC', () => {
+    expect(localDay(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+
+  it('addDays passe les fins de mois', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
+  it.each([
+    ['2026-12-02T00:00:00.000Z', 'PENDING', true],
+    ['2026-12-02T00:00:00.000Z', 'REJECTED', true],
+    ['2026-12-02T00:00:00.000Z', 'SUBMITTED', false],
+    ['2026-12-02T00:00:00.000Z', 'COMPLETED', false],
+    ['2026-12-03T00:00:00.000Z', 'PENDING', false],
+    [undefined, 'PENDING', false],
+  ])('échéance %s, statut %s : en retard = %s', (deadline, status, expected) => {
+    expect(isOverdue(chore(deadline, status), today)).toBe(expected);
+  });
+
+  it('trie les plus urgentes en premier', () => {
+    const list = [chore('2026-12-10'), chore(undefined), chore('2026-12-01')];
+    expect(list.sort(byDeadline).map(c => c.deadline)).toEqual(['2026-12-01', '2026-12-10', undefined]);
+  });
+
+  it('DeadlineLabel signale une corvée en retard', () => {
+    const { rerender } = render(<DeadlineLabel chore={chore(`${addDays(localDay(), -2)}T00:00:00.000Z`)} />);
+    expect(screen.getByText('En retard')).toBeInTheDocument();
+    rerender(<DeadlineLabel chore={chore(`${localDay()}T00:00:00.000Z`)} />);
+    expect(screen.queryByText('En retard')).not.toBeInTheDocument();
+    expect(screen.getByText("Aujourd'hui")).toBeInTheDocument();
   });
 });
 

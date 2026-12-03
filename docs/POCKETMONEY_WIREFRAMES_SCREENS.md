@@ -30,9 +30,9 @@ Cartes légères, vocabulaire direct. Navigation : Accueil, À valider, Corvées
 |---|---|---|---|
 | `/parent` | Accueil | « Bonjour {prénom} », ce qui attend une validation, le trésor familial, une ligne par enfant. | Ouvrir un élément à valider, créer une corvée. |
 | `/parent/inbox` | À valider | Corvées envoyées et demandes de dépense, une à la fois (« 1 sur N »). Photo de preuve, note de l'enfant. Le montant d'une dépense est ajustable. | « Approuver et payer », « Refuser » (motif obligatoire, puis « Confirmer le refus »). |
-| `/parent/chores` | Corvées | Recherche, filtre par enfant, sections par statut, modèles de corvées. | Ouvrir, créer, supprimer un modèle. |
-| `/parent/chores/:id` | Détail d'une corvée | Statut, enfant, récompense, échéance, preuve. | Approuver, refuser, « Modifier la tâche », « Supprimer la corvée ». |
-| `/parent/chores/new` et `/:id/edit` | Créer / modifier | Enfant, titre, récompense (pièces rapides + montant libre), répétition (rythme, jours), échéance, aperçu de la carte vue par l'enfant. | « Envoyer à {prénom} », « Créer la corvée récurrente » ou « Enregistrer les modifications » |
+| `/parent/chores` | Corvées | Recherche, filtre par enfant, sections par statut, modèles de corvées. « En cours » est trié par échéance, les corvées en retard en tête avec le badge « En retard ». | Ouvrir, créer, supprimer un modèle. |
+| `/parent/chores/:id` | Détail d'une corvée | Statut (et « En retard » si le jour est passé), enfant, récompense, échéance, preuve. | Approuver, refuser, « Modifier la tâche », « Supprimer la corvée ». |
+| `/parent/chores/new` et `/:id/edit` | Créer / modifier | Enfant, titre, récompense (pièces rapides + montant libre), répétition (rythme, jours), échéance (raccourcis « Aujourd'hui », « Demain », « Ce week-end », « Dans une semaine », ou un jour précis dans « Ou choisir un jour »), aperçu de la carte vue par l'enfant. | « Envoyer à {prénom} », « Créer la corvée récurrente » ou « Enregistrer les modifications » |
 | `/parent/children` | Enfants | Une carte par enfant (solde, avancement), triées par prénom. Carte « Ajouter un enfant » avec le code famille. | « Dépense » (montant + motif, puis « Déduire −X € »), « Sanction » (règle puis « Appliquer −X € »), réglages, « Copier le code ». |
 | `/parent/children/:id/settings` | Réglages d'un enfant | Argent de poche automatique, plafond par dépense, répartition Épargne / Dépense / Don. Chaque section s'enregistre seule. | « Enregistrer » par section |
 | `/parent/rules` | Règles | Règles de sanction et leur montant, dernières sanctions. | « Ajouter une règle », supprimer (confirmation). |
@@ -49,8 +49,8 @@ Cartes « sticker », vocabulaire de jeu. Navigation : Accueil, Quêtes, Rêves,
 
 | Route | Écran | Contenu | Actions |
 |---|---|---|---|
-| `/child` | Accueil | Le solde en grosse pièce (`BigCoin`), la prochaine quête, ce qui attend les parents, l'avancement du rêve principal. | « Je l'ai faite » sur la prochaine quête. |
-| `/child/available-chores` | Quêtes (onglet À faire) | Onglets **À faire / Envoyées / Gagnées**. Une quête refusée apparaît en tête, avec le message du parent. | Toucher une quête pour l'envoyer, « Réessayer » sur une quête refusée. |
+| `/child` | Accueil | Le solde en grosse pièce (`BigCoin`), la prochaine quête (la plus urgente, « En retard » si son jour est passé), ce qui attend les parents, l'avancement du rêve principal. | « Je l'ai faite » sur la prochaine quête. |
+| `/child/available-chores` | Quêtes (onglet À faire) | Onglets **À faire / Envoyées / Gagnées**. Une quête refusée apparaît en tête, avec le message du parent ; les autres sont triées par échéance, « En retard » une fois le jour passé. | Toucher une quête pour l'envoyer, « Réessayer » sur une quête refusée. |
 | `/child/my-chores` | Quêtes (onglet Gagnées) | Même écran, ouvert sur les quêtes gagnées. | — |
 | `/child/submit-chore/:id` | Envoyer une quête | Photo de preuve (obligatoire), note facultative. | « Envoyer à mes parents » (désactivé sans photo). |
 | `/child/goals` | Rêves | Rêves perso et rêves partagés, avancement en 10 pièces. | « Ajouter des pièces » puis « Mettre de côté », « Retirer » puis « Reprendre » (montants rapides ou « Autre montant »). |
@@ -71,7 +71,8 @@ Cartes « sticker », vocabulaire de jeu. Navigation : Accueil, Quêtes, Rêves,
 ### Une corvée, de la création au paiement
 
 ```
-Parent : Corvées → Créer → choisit l'enfant, la récompense, l'échéance
+Parent : Corvées → Créer → choisit l'enfant, la récompense, le jour d'échéance
+   ↓                                   (jour passé sans envoi : « En retard » chez le parent et l'enfant)
    ↓
 Enfant : Quêtes / À faire → touche la quête → photo + note → « Envoyer à mes parents »
    ↓                                   (la quête passe dans « Envoyées »)
