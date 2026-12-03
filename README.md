@@ -26,7 +26,7 @@
 - **Realtime that cannot corrupt state.** Socket.IO events only trigger a refetch: the server stays the source of truth.
 - **Secure by default.** The session lives in an httpOnly cookie, cross-site writes are refused, auth routes are rate limited, and the server refuses to start with a weak config.
 - **A per-visitor demo.** Each visitor gets an isolated family that deletes itself after 24 hours, and can switch between the parent and child views.
-- **Tested end to end.** 800+ automated tests on a real PostgreSQL, Playwright on desktop and mobile with WCAG AA checks, and the whole Docker production stack booted and checked in CI, backup restore included.
+- **Tested end to end.** 818 automated test runs, all passing: Vitest on the API (against a real PostgreSQL) and the frontend, plus Playwright on desktop and mobile with WCAG AA checks, and the whole Docker production stack booted and checked in CI, backup restore included.
 - **A QA pass made public.** [18 bugs found, fixed and covered by regression tests](docs/QA_BUG_REPORT.md), with before/after screenshots.
 
 The reasoning behind each of these, and the trade-offs, are in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
@@ -99,6 +99,15 @@ npm run dev                # http://localhost:5173
 ```
 
 ### Tests
+
+| Suite | Runner | Tests run |
+|---|---|---|
+| Backend API, real PostgreSQL | Vitest + supertest | 361 |
+| Frontend | Vitest + Testing Library | 336 |
+| End to end, production build | Playwright, 62 scenarios on desktop and mobile | 121 (3 skipped by design) |
+| **Total** | | **818** |
+
+Counted on 2026-12-03 from a full run of the three suites.
 
 ```bash
 cd backend && npm test        # starts a disposable Postgres by itself
