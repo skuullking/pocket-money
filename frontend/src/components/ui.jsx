@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CheckCircle, ChevronDown, Info, Moon, Sun, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle, ChevronDown, Info, Moon, Sun, X, XCircle } from 'lucide-react';
 
 // ── Montants ──────────────────────────────────────────────────────────────
 const NBSP = ' ';
@@ -13,11 +13,43 @@ export const euroShort = value => {
   return Number.isInteger(number) ? `${number}${NBSP}€` : euro(number);
 };
 
-// Les échéances sont du texte libre (« Demain ») ou une date ISO, lisible une fois formatée.
-export const formatDeadline = deadline =>
-  /^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(deadline || '')
-    ? new Date(deadline).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-    : deadline;
+// ── Échéances ────────────────────────────────────────────────────────────
+// L'API renvoie le jour d'échéance à minuit UTC (« 2026-12-31T00:00:00.000Z ») :
+// seul le jour compte, comparé au jour local de l'appareil.
+const DAY = /^[0-9]{4}-[0-9]{2}-[0-9]{2}/;
+const pad = n => String(n).padStart(2, '0');
+
+// Aujourd'hui pour l'appareil, au format de l'API.
+export const localDay = (date = new Date()) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+export const addDays = (day, days) => {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+export const deadlineDay = deadline => (DAY.test(deadline || '') ? deadline.slice(0, 10) : null);
+
+export const formatDeadline = (deadline, today = localDay()) => {
+  const day = deadlineDay(deadline);
+  if (!day) return deadline;
+  if (day === today) return "Aujourd'hui";
+  if (day === addDays(today, 1)) return 'Demain';
+  if (day === addDays(today, -1)) return 'Hier';
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('fr-FR', {
+    day: 'numeric', month: 'long', year: sameYear ? undefined : 'numeric', timeZone: 'UTC',
+  });
+};
+
+// En retard : encore à faire (ou à refaire) alors que le jour d'échéance est passé.
+export const isOverdue = (chore, today = localDay()) => {
+  const day = deadlineDay(chore?.deadline);
+  return !!day && (chore.status === 'PENDING' || chore.status === 'REJECTED') && day < today;
+};
+
+// Les plus urgentes d'abord ; une corvée sans date valide passe en dernier.
+export const byDeadline = (a, b) => (deadlineDay(a.deadline) || '9999').localeCompare(deadlineDay(b.deadline) || '9999');
 
 // ── Interrupteurs ─────────────────────────────────────────────────────────
 function SwitchTrack({ on, danger }) {
@@ -144,6 +176,26 @@ const STATUS = {
 export function StatusBadge({ status }) {
   const { label, variant } = STATUS[status?.toLowerCase()] || { label: status, variant: 'default' };
   return <Badge variant={variant}>{label}</Badge>;
+}
+
+export function OverdueBadge() {
+  return (
+    <Badge variant="danger">
+      <AlertTriangle size={14} strokeWidth={2.6} aria-hidden="true" />
+      En retard
+    </Badge>
+  );
+}
+
+// Le jour d'échéance, précédé de « En retard » une fois dépassé.
+export function DeadlineLabel({ chore, className = '' }) {
+  if (!chore?.deadline) return null;
+  return (
+    <span className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${className}`}>
+      {isOverdue(chore) && <OverdueBadge />}
+      <span>{formatDeadline(chore.deadline)}</span>
+    </span>
+  );
 }
 
 // ── Carte ────────────────────────────────────────────────────────────────

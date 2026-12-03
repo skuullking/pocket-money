@@ -239,7 +239,7 @@ describe('corvées récurrentes', () => {
     const res = await as(parent).get('/api/chores').expect(200);
 
     expect(res.body.chores.map((c: { title: string; deadline: string }) => [c.title, c.deadline])).toEqual([
-      ['Lundi', '2026-11-09'],
+      ['Lundi', '2026-11-09T00:00:00.000Z'],
     ]);
   });
 

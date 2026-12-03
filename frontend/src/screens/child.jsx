@@ -7,7 +7,8 @@ import { compressProofImage } from '../proofImage';
 import { Layout } from '../components/layout';
 import {
   Amount, Avatar, BigCoin, Btn, Card, Chip, Coin, CoinButton, CoinRow, CoinStack, EmptyState, Input,
-  Modal, Segmented, Spinner, StatusBadge, Switch, Textarea, ThemeToggle, euro, euroShort, formatDeadline,
+  DeadlineLabel, Modal, OverdueBadge, Segmented, Spinner, StatusBadge, Switch, Textarea, ThemeToggle, byDeadline, euro,
+  euroShort, isOverdue,
 } from '../components/ui';
 
 const formatDate = date => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -24,7 +25,8 @@ export function ChildDashboard() {
   if (loading || !user) return <Layout title="Chargement..."><Spinner /></Layout>;
 
   const mine = (chores || []).filter(c => c.assigneeId === user.id);
-  const todo = mine.filter(c => c.status === 'PENDING' || c.status === 'REJECTED');
+  const todo = mine.filter(c => c.status === 'PENDING' || c.status === 'REJECTED').sort(byDeadline);
+  // La plus urgente d'abord : une quête en retard passe devant les autres.
   const next = todo.find(c => c.status === 'PENDING') || todo[0];
   const waiting = mine.find(c => c.status === 'SUBMITTED');
   const goal = myGoalsOf(goals, user)[0];
@@ -62,7 +64,7 @@ export function ChildDashboard() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h2 className={`${heading} text-2xl`}>{next.title}</h2>
-                {next.deadline && <p className="mt-1 text-[15px] text-on-surface-variant">{formatDeadline(next.deadline)}</p>}
+                <DeadlineLabel chore={next} className="mt-1 text-[15px] text-on-surface-variant" />
               </div>
               <Coin>+{euroShort(next.reward)}</Coin>
             </div>
@@ -120,7 +122,7 @@ function QuestBoard({ initialTab }) {
 
   const mine = (chores || []).filter(c => c.assigneeId === user.id);
   const rejected = mine.filter(c => c.status === 'REJECTED');
-  const pending = mine.filter(c => c.status === 'PENDING');
+  const pending = mine.filter(c => c.status === 'PENDING').sort(byDeadline);
   const sent = mine.filter(c => c.status === 'SUBMITTED');
   const done = mine.filter(c => c.status === 'COMPLETED');
 
@@ -134,7 +136,10 @@ function QuestBoard({ initialTab }) {
             {rejected.map(chore => (
               <div key={chore.id} className="flex flex-col gap-2.5 p-3.5 rounded-[18px] bg-error-container text-on-error-container">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-sm">À refaire</span>
+                  <span className="flex flex-wrap items-center gap-2 font-bold text-sm">
+                    À refaire
+                    {isOverdue(chore) && <OverdueBadge />}
+                  </span>
                   <span className="font-bold text-[15px]">+{euroShort(chore.reward)}</span>
                 </div>
                 <h2 className={`${heading} text-xl`}>{chore.title}</h2>
@@ -151,7 +156,7 @@ function QuestBoard({ initialTab }) {
                 <Card sticker className="flex items-center gap-3 p-4">
                   <span className="flex-1 min-w-0">
                     <span className={`${heading} block text-xl`}>{chore.title}</span>
-                    {chore.deadline && <span className="block mt-1 text-[15px] text-on-surface-variant">{formatDeadline(chore.deadline)}</span>}
+                    <DeadlineLabel chore={chore} className="mt-1 text-[15px] text-on-surface-variant" />
                   </span>
                   <Coin size="sm">+{euroShort(chore.reward)}</Coin>
                 </Card>

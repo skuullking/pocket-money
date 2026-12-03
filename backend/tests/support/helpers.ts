@@ -100,7 +100,7 @@ export const createChore = (assigneeId: string, overrides: Record<string, unknow
       title: 'Vaisselle',
       reward: 5,
       assigneeId,
-      deadline: '2026-12-31',
+      deadline: new Date('2026-12-31T00:00:00Z'),
       status: 'SUBMITTED',
       ...overrides,
     } as never,

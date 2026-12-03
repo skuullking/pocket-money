@@ -278,7 +278,7 @@ const generateDueChores = async (familyId: string) => {
       await tx.chore.create({
         data: {
           title: t.title, description: t.description, reward: t.reward,
-          assigneeId: t.assigneeId, deadline: todayStr, status: 'PENDING', templateId: t.id
+          assigneeId: t.assigneeId, deadline: utcMidnight(todayStr), status: 'PENDING', templateId: t.id
         }
       });
     });

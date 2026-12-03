@@ -13,7 +13,8 @@ export const DEMO_MAX_LIVE = Number(process.env.DEMO_MAX_LIVE ?? 500);
 export const demoEnabled = () => process.env.DEMO_ENABLED === 'true';
 
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
-const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+// Le jour seul (colonne DATE) : minuit UTC du jour en cours, décalé.
+const dayOf = (date: Date) => new Date(`${date.toISOString().slice(0, 10)}T00:00:00Z`);
 
 export const purgeExpiredDemos = (prisma: PrismaClient) =>
   prisma.family.deleteMany({ where: { demoExpiresAt: { lt: new Date() } } });
@@ -70,13 +71,13 @@ export const createDemoFamily = async (prisma: PrismaClient, today: string) => {
 
     await tx.chore.createMany({
       data: [
-        { title: "Passer l'aspirateur", description: 'Salon et couloir', reward: 4, assigneeId: lea.id, deadline: isoDay(daysFromNow(1)), status: 'SUBMITTED', note: "C'est fait, même sous le canapé !" },
-        { title: 'Vider le lave-vaisselle', reward: 1.5, assigneeId: hugo.id, deadline: today, status: 'SUBMITTED', note: 'Tout est rangé' },
-        { title: 'Faire la vaisselle', description: 'Laver et ranger la vaisselle du soir', reward: 3, assigneeId: lea.id, deadline: isoDay(daysFromNow(2)), status: 'PENDING' },
-        { title: 'Arroser les plantes', reward: 1, assigneeId: hugo.id, deadline: isoDay(daysFromNow(3)), status: 'PENDING' },
-        { title: 'Laver la voiture', description: "L'extérieur, avec papa", reward: 6, assigneeId: lea.id, deadline: isoDay(daysFromNow(5)), status: 'PENDING' },
-        { title: 'Ranger sa chambre', reward: 2, assigneeId: hugo.id, deadline: isoDay(daysFromNow(-2)), status: 'COMPLETED' },
-        { title: 'Mettre la table', reward: 1, assigneeId: hugo.id, deadline: isoDay(daysFromNow(-1)), status: 'REJECTED', rejectionReason: 'Il manquait les verres' },
+        { title: "Passer l'aspirateur", description: 'Salon et couloir', reward: 4, assigneeId: lea.id, deadline: dayOf(daysFromNow(1)), status: 'SUBMITTED', note: "C'est fait, même sous le canapé !" },
+        { title: 'Vider le lave-vaisselle', reward: 1.5, assigneeId: hugo.id, deadline: new Date(`${today}T00:00:00Z`), status: 'SUBMITTED', note: 'Tout est rangé' },
+        { title: 'Faire la vaisselle', description: 'Laver et ranger la vaisselle du soir', reward: 3, assigneeId: lea.id, deadline: dayOf(daysFromNow(2)), status: 'PENDING' },
+        { title: 'Arroser les plantes', reward: 1, assigneeId: hugo.id, deadline: dayOf(daysFromNow(3)), status: 'PENDING' },
+        { title: 'Laver la voiture', description: "L'extérieur, avec papa", reward: 6, assigneeId: lea.id, deadline: dayOf(daysFromNow(5)), status: 'PENDING' },
+        { title: 'Ranger sa chambre', reward: 2, assigneeId: hugo.id, deadline: dayOf(daysFromNow(-2)), status: 'COMPLETED' },
+        { title: 'Mettre la table', reward: 1, assigneeId: hugo.id, deadline: dayOf(daysFromNow(-1)), status: 'REJECTED', rejectionReason: 'Il manquait les verres' },
       ],
     });
 
